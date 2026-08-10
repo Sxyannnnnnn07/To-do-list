@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   /** Render autocomplete suggestions filtered by current input */
   function renderCustomSuggestions(query) {
+    if (!customSubjectSuggestEl) return;
     const history = loadCustomSubjectHistory();
     const q = query.trim().toLowerCase();
     const matches = q === ''
@@ -92,7 +93,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       li.innerHTML = `<span class="suggestion-icon">🕐</span>${name}`;
       li.addEventListener('mousedown', (e) => {
         e.preventDefault(); // prevent blur from firing first
-        customSubjectInputEl.value = name;
+        if (customSubjectInputEl) customSubjectInputEl.value = name;
         customSubjectSuggestEl.innerHTML = '';
       });
       customSubjectSuggestEl.appendChild(li);
@@ -102,35 +103,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   /** Show or hide the custom subject input based on dropdown value */
   function toggleCustomSubjectInput(value) {
     const isOther = (value === 'ทั่วไป/อื่นๆ');
-    customSubjectWrapperEl.style.display = isOther ? 'block' : 'none';
-    if (isOther) {
+    if (customSubjectWrapperEl) {
+      customSubjectWrapperEl.style.display = isOther ? 'block' : 'none';
+    }
+    if (isOther && customSubjectInputEl) {
       // Small delay so animation triggers each time
       setTimeout(() => customSubjectInputEl.focus(), 50);
       renderCustomSuggestions(customSubjectInputEl.value);
     } else {
-      customSubjectSuggestEl.innerHTML = '';
+      if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = '';
     }
   }
 
   // Wire subject dropdown change
-  taskSubjectSelect.addEventListener('change', () => {
-    toggleCustomSubjectInput(taskSubjectSelect.value);
-  });
+  if (taskSubjectSelect) {
+    taskSubjectSelect.addEventListener('change', () => {
+      toggleCustomSubjectInput(taskSubjectSelect.value);
+    });
+  }
 
   // Wire custom input: show suggestions as user types
-  customSubjectInputEl.addEventListener('input', () => {
-    renderCustomSuggestions(customSubjectInputEl.value);
-  });
+  if (customSubjectInputEl) {
+    customSubjectInputEl.addEventListener('input', () => {
+      renderCustomSuggestions(customSubjectInputEl.value);
+    });
 
-  // Wire custom input: show suggestions on focus
-  customSubjectInputEl.addEventListener('focus', () => {
-    renderCustomSuggestions(customSubjectInputEl.value);
-  });
+    // Wire custom input: show suggestions on focus
+    customSubjectInputEl.addEventListener('focus', () => {
+      renderCustomSuggestions(customSubjectInputEl.value);
+    });
 
-  // Hide suggestions on blur (after mousedown suggestion is handled first)
-  customSubjectInputEl.addEventListener('blur', () => {
-    setTimeout(() => { customSubjectSuggestEl.innerHTML = ''; }, 150);
-  });
+    // Hide suggestions on blur (after mousedown suggestion is handled first)
+    customSubjectInputEl.addEventListener('blur', () => {
+      setTimeout(() => { 
+        if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = ''; 
+      }, 150);
+    });
+  }
 
   // Counter Elements
   const countAllEl = document.getElementById('countAll');
@@ -265,9 +274,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     taskFormEl.reset();
     setTodayDefaultDate();
     // Reset custom subject
-    customSubjectInputEl.value = '';
-    customSubjectSuggestEl.innerHTML = '';
-    customSubjectWrapperEl.style.display = 'none';
+    if (customSubjectInputEl) customSubjectInputEl.value = '';
+    if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = '';
+    if (customSubjectWrapperEl) customSubjectWrapperEl.style.display = 'none';
     taskModalEl.classList.add('active');
   }
 
@@ -280,15 +289,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isCustom = task.subject && !presetValues.includes(task.subject);
 
     if (isCustom) {
-      taskSubjectSelect.value = 'ทั่วไป/อื่นๆ';
-      customSubjectInputEl.value = task.subject;
-      customSubjectWrapperEl.style.display = 'block';
+      if (taskSubjectSelect) taskSubjectSelect.value = 'ทั่วไป/อื่นๆ';
+      if (customSubjectInputEl) customSubjectInputEl.value = task.subject;
+      if (customSubjectWrapperEl) customSubjectWrapperEl.style.display = 'block';
     } else {
-      taskSubjectSelect.value = task.subject || 'ทั่วไป/อื่นๆ';
-      customSubjectInputEl.value = '';
-      customSubjectWrapperEl.style.display = 'none';
+      if (taskSubjectSelect) taskSubjectSelect.value = task.subject || 'ทั่วไป/อื่นๆ';
+      if (customSubjectInputEl) customSubjectInputEl.value = '';
+      if (customSubjectWrapperEl) customSubjectWrapperEl.style.display = 'none';
     }
-    customSubjectSuggestEl.innerHTML = '';
+    if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = '';
 
     taskTitleInput.value = task.title;
     taskDetailInput.value = task.detail || '';
@@ -303,7 +312,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function closeModal() {
     taskModalEl.classList.remove('active');
-    customSubjectSuggestEl.innerHTML = '';
+    if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = '';
   }
 
   // --------------------------------------------------------------------------
