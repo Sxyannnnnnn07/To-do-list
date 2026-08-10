@@ -1930,4 +1930,105 @@ body {
   margin-bottom: 0;
 }
 
+/* ===================================================================
+   Custom Subject Input (อื่นๆ mode)
+   =================================================================== */
+
+.custom-subject-wrapper {
+  margin-top: 8px;
+  position: relative;
+  animation: slideDown 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.custom-subject-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-app);
+  border: 1.5px dashed var(--color-brand, #6366f1);
+  border-radius: var(--radius-sm, 10px);
+  padding: 4px 12px 4px 10px;
+  transition: all 0.25s ease;
+}
+
+.custom-subject-input-row:focus-within {
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+  background: var(--bg-card-solid);
+}
+
+.custom-subject-emoji {
+  font-size: 1rem;
+  flex-shrink: 0;
+  line-height: 1;
+  user-select: none;
+}
+
+#customSubjectInput {
+  flex: 1;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 7px 0 !important;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  min-width: 0;
+}
+
+/* Suggestions dropdown */
+.custom-subject-suggestions {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  background: var(--bg-card-solid);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: var(--radius-sm, 10px);
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  animation: fadeIn 0.18s ease;
+}
+
+.custom-subject-suggestions:empty {
+  display: none;
+}
+
+.custom-subject-suggestions li {
+  padding: 10px 14px;
+  font-size: 0.87rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s ease;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.custom-subject-suggestions li:last-child {
+  border-bottom: none;
+}
+
+.custom-subject-suggestions li:hover,
+.custom-subject-suggestions li.highlighted {
+  background: var(--color-brand-light, rgba(99,102,241,0.1));
+  color: var(--color-brand, #6366f1);
+  font-weight: 600;
+}
+
+.custom-subject-suggestions li .suggestion-icon {
+  font-size: 0.78rem;
+  opacity: 0.55;
+}
+
+[data-theme="dark"] .custom-subject-suggestions {
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+}
 

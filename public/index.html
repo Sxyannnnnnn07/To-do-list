@@ -284,6 +284,22 @@
               <option value="ทั่วไป/อื่นๆ">📝 ทั่วไป / อื่นๆ</option>
             </select>
           </div>
+          <!-- Custom subject input shown when "อื่นๆ" is selected -->
+          <div class="custom-subject-wrapper" id="customSubjectWrapper" style="display:none;">
+            <div class="custom-subject-input-row">
+              <span class="custom-subject-emoji">✏️</span>
+              <input
+                type="text"
+                id="customSubjectInput"
+                placeholder="พิมพ์ชื่อวิชา..."
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                maxlength="60"
+              >
+            </div>
+            <ul class="custom-subject-suggestions" id="customSubjectSuggestions"></ul>
+          </div>
         </div>
 
         <div class="form-group">

@@ -56,6 +56,82 @@ document.addEventListener('DOMContentLoaded', async () => {
   const taskDueDateInput = document.getElementById('taskDueDate');
   const taskDueTimeInput = document.getElementById('taskDueTime');
 
+  // Custom Subject (อื่นๆ) Elements
+  const customSubjectWrapperEl = document.getElementById('customSubjectWrapper');
+  const customSubjectInputEl  = document.getElementById('customSubjectInput');
+  const customSubjectSuggestEl = document.getElementById('customSubjectSuggestions');
+  const CUSTOM_SUBJECT_KEY = 'todo_custom_subjects';
+
+  /** Load saved custom subject history from localStorage */
+  function loadCustomSubjectHistory() {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_SUBJECT_KEY) || '[]'); } catch { return []; }
+  }
+
+  /** Save a new custom subject into history (deduplicated, max 30 entries) */
+  function saveCustomSubject(name) {
+    name = name.trim();
+    if (!name) return;
+    let list = loadCustomSubjectHistory();
+    list = list.filter(s => s.toLowerCase() !== name.toLowerCase()); // remove duplicate
+    list.unshift(name); // add at front
+    if (list.length > 30) list.length = 30;
+    localStorage.setItem(CUSTOM_SUBJECT_KEY, JSON.stringify(list));
+  }
+
+  /** Render autocomplete suggestions filtered by current input */
+  function renderCustomSuggestions(query) {
+    const history = loadCustomSubjectHistory();
+    const q = query.trim().toLowerCase();
+    const matches = q === ''
+      ? history                                          // show all history when empty
+      : history.filter(s => s.toLowerCase().includes(q) && s.toLowerCase() !== q);
+
+    customSubjectSuggestEl.innerHTML = '';
+    matches.forEach(name => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="suggestion-icon">🕐</span>${name}`;
+      li.addEventListener('mousedown', (e) => {
+        e.preventDefault(); // prevent blur from firing first
+        customSubjectInputEl.value = name;
+        customSubjectSuggestEl.innerHTML = '';
+      });
+      customSubjectSuggestEl.appendChild(li);
+    });
+  }
+
+  /** Show or hide the custom subject input based on dropdown value */
+  function toggleCustomSubjectInput(value) {
+    const isOther = (value === 'ทั่วไป/อื่นๆ');
+    customSubjectWrapperEl.style.display = isOther ? 'block' : 'none';
+    if (isOther) {
+      // Small delay so animation triggers each time
+      setTimeout(() => customSubjectInputEl.focus(), 50);
+      renderCustomSuggestions(customSubjectInputEl.value);
+    } else {
+      customSubjectSuggestEl.innerHTML = '';
+    }
+  }
+
+  // Wire subject dropdown change
+  taskSubjectSelect.addEventListener('change', () => {
+    toggleCustomSubjectInput(taskSubjectSelect.value);
+  });
+
+  // Wire custom input: show suggestions as user types
+  customSubjectInputEl.addEventListener('input', () => {
+    renderCustomSuggestions(customSubjectInputEl.value);
+  });
+
+  // Wire custom input: show suggestions on focus
+  customSubjectInputEl.addEventListener('focus', () => {
+    renderCustomSuggestions(customSubjectInputEl.value);
+  });
+
+  // Hide suggestions on blur (after mousedown suggestion is handled first)
+  customSubjectInputEl.addEventListener('blur', () => {
+    setTimeout(() => { customSubjectSuggestEl.innerHTML = ''; }, 150);
+  });
+
   // Counter Elements
   const countAllEl = document.getElementById('countAll');
   const countPendingEl = document.getElementById('countPending');
@@ -137,6 +213,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let selectedSubject = taskSubjectSelect.value || 'ทั่วไป/อื่นๆ';
 
+    // If "อื่นๆ" selected, use the custom text
+    if (selectedSubject === 'ทั่วไป/อื่นๆ') {
+      const customVal = customSubjectInputEl.value.trim();
+      if (customVal) {
+        selectedSubject = customVal;
+        saveCustomSubject(customVal); // persist to history
+      }
+    }
+
     const priorityInput = document.querySelector('input[name="taskPriority"]:checked');
 
     const taskData = {
@@ -179,13 +264,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     taskIdInput.value = '';
     taskFormEl.reset();
     setTodayDefaultDate();
+    // Reset custom subject
+    customSubjectInputEl.value = '';
+    customSubjectSuggestEl.innerHTML = '';
+    customSubjectWrapperEl.style.display = 'none';
     taskModalEl.classList.add('active');
   }
 
   function openModalForEdit(task) {
     modalTitleEl.textContent = 'แก้ไขงานการบ้าน';
     taskIdInput.value = task._id || task.id;
-    taskSubjectSelect.value = task.subject || 'ทั่วไป/อื่นๆ';
+
+    // Determine if task.subject is a preset or a custom entry
+    const presetValues = ['คณิตศาสตร์','วิทยาศาสตร์','ภาษาอังกฤษ','ภาษาไทย','สังคมศึกษา','คอมพิวเตอร์','ศิลปะ/ดนตรี','ทั่วไป/อื่นๆ',''];
+    const isCustom = task.subject && !presetValues.includes(task.subject);
+
+    if (isCustom) {
+      taskSubjectSelect.value = 'ทั่วไป/อื่นๆ';
+      customSubjectInputEl.value = task.subject;
+      customSubjectWrapperEl.style.display = 'block';
+    } else {
+      taskSubjectSelect.value = task.subject || 'ทั่วไป/อื่นๆ';
+      customSubjectInputEl.value = '';
+      customSubjectWrapperEl.style.display = 'none';
+    }
+    customSubjectSuggestEl.innerHTML = '';
 
     taskTitleInput.value = task.title;
     taskDetailInput.value = task.detail || '';
@@ -200,6 +303,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function closeModal() {
     taskModalEl.classList.remove('active');
+    customSubjectSuggestEl.innerHTML = '';
   }
 
   // --------------------------------------------------------------------------
