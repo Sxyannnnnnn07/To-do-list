@@ -60,3 +60,5 @@ app.listen(PORT, async () => {
     console.error('Error removing demo user:', error.message);
   }
 });
+
+module.exports = app;
