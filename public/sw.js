@@ -2,12 +2,12 @@
  * Service Worker - PWA Offline Capabilities & Caching
  */
 
-const CACHE_NAME = 'todo-list-v7';
+const CACHE_NAME = 'todo-list-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
-  './js/storage.js',
+  './js/api.js',
   './js/auth.js',
   './js/sound.js',
   './js/confetti.js',
@@ -42,11 +42,17 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  // Always use network-first so UI/code updates reflect immediately
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cachedResponse) => {
-      return cachedResponse || fetch(e.request).catch(() => {
-        return caches.match('./index.html');
-      });
-    })
+    fetch(e.request)
+      .then((networkResponse) => {
+        return networkResponse;
+      })
+      .catch(() => {
+        return caches.match(e.request).then((cachedResponse) => {
+          return cachedResponse || caches.match('./index.html');
+        });
+      })
   );
 });

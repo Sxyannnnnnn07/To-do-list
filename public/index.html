@@ -28,7 +28,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20260804">
+  <link rel="stylesheet" href="css/style.css?v=20261203">
 </head>
 <body>
 
@@ -154,108 +154,145 @@
     
     <!-- Top Header -->
     <header class="app-header">
-      <div class="user-profile-btn" id="userProfileBtn" title="จัดการบัญชีผู้ใช้">
-        <div class="avatar-icon" id="userAvatar">✏️</div>
-        <div class="user-meta">
-          <span class="user-greeting">สวัสดี,</span>
-          <span class="user-name" id="userNameDisplay">ผู้ใช้งาน</span>
+      <div class="header-inner">
+        <div class="header-brand">
+          <img src="icons/logo_v3.jpg" alt="Logo" class="brand-logo">
+          <div class="header-brand-text">
+            <span class="app-title">To Do List</span>
+            <span class="header-subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</span>
+          </div>
         </div>
-      </div>
-      <div class="header-actions">
-        <button class="icon-btn" id="toggleSoundBtn" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียงเอฟเฟกต์">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        </button>
-        <button class="icon-btn" id="toggleThemeBtn" aria-label="สลับธีม" title="สลับธีม (สว่าง/มืด)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-        <button class="icon-btn" id="openAuthBtn" aria-label="สลับผู้ใช้" title="สลับบัญชีผู้ใช้">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
+        <div class="user-profile-btn" id="userProfileBtn" title="จัดการบัญชีผู้ใช้">
+          <div class="avatar-icon" id="userAvatar">✏️</div>
+          <div class="user-meta">
+            <span class="user-greeting">สวัสดี,</span>
+            <span class="user-name" id="userNameDisplay">ผู้ใช้งาน</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="toggleSoundBtn" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียงเอฟเฟกต์">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <button class="icon-btn" id="toggleThemeBtn" aria-label="สลับธีม" title="สลับธีม (สว่าง/มืด)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="icon-btn" id="openAuthBtn" aria-label="สลับผู้ใช้" title="สลับบัญชีผู้ใช้">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- App Title & Daily Progress Summary -->
-    <section class="progress-section">
-      <div class="brand-badge">
-        <img src="icons/logo_v3.jpg" alt="Logo" class="brand-logo" id="brandLogo">
-        <h1 class="app-title">To Do List</h1>
-      </div>
-      <p class="subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</p>
+    <!-- Responsive Workspace: 1-Col Mobile / 2-Col Desktop Dashboard -->
+    <div class="app-workspace">
 
-      <div class="progress-card">
-        <div class="progress-info">
-          <div>
-            <span class="progress-label">ความคืบหน้าการบ้านวันนี้</span>
-            <h2 class="progress-status" id="progressStatusText">เสร็จแล้ว 0 จาก 0 งาน</h2>
+      <!-- Left Sidebar (Desktop) / Top Sections (Mobile) -->
+      <aside class="app-sidebar">
+        <!-- App Title & Daily Progress Summary -->
+        <section class="progress-section">
+          <div class="mobile-brand-header">
+            <div class="brand-badge">
+              <img src="icons/logo_v3.jpg" alt="Logo" class="brand-logo" id="brandLogo">
+              <h1 class="app-title">To Do List</h1>
+            </div>
+            <p class="subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</p>
           </div>
-          <div class="progress-percentage" id="progressPercent">0%</div>
+
+          <div class="progress-card">
+            <div class="progress-info">
+              <div>
+                <span class="progress-label">ความคืบหน้าการบ้านวันนี้</span>
+                <h2 class="progress-status" id="progressStatusText">เสร็จแล้ว 0 จาก 0 งาน</h2>
+              </div>
+              <div class="progress-percentage" id="progressPercent">0%</div>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Filters (Horizontal Pills on Mobile / Vertical Sidebar Nav on Desktop) -->
+        <div class="filter-pills" id="filterPills">
+          <div class="sidebar-nav-title">หมวดหมู่งาน</div>
+          <button class="pill active" data-filter="all">
+            <span class="pill-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              ทั้งหมด
+            </span>
+            <span class="badge-count" id="countAll">0</span>
+          </button>
+          <button class="pill" data-filter="pending">
+            <span class="pill-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              ยังไม่เสร็จ
+            </span>
+            <span class="badge-count" id="countPending">0</span>
+          </button>
+          <button class="pill" data-filter="urgent">
+            <span class="pill-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              ด่วนที่สุด
+            </span>
+            <span class="badge-count" id="countUrgent">0</span>
+          </button>
+          <button class="pill" data-filter="completed">
+            <span class="pill-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              เสร็จแล้ว
+            </span>
+            <span class="badge-count" id="countCompleted">0</span>
+          </button>
         </div>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
-        </div>
-      </div>
-    </section>
+      </aside>
 
-    <!-- Control Bar: Search & Quick Filters -->
-    <section class="controls-section">
-      <div class="search-box">
-        <span class="search-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </span>
-        <input type="text" id="searchInput" placeholder="ค้นหาการบ้าน หรือชื่อวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
-        <button class="clear-search" id="clearSearchBtn" hidden>✕</button>
-      </div>
+      <!-- Main Workspace Column -->
+      <div class="app-main">
+        <!-- Control Toolbar: Search & Sorting -->
+        <section class="controls-toolbar">
+          <div class="search-box">
+            <span class="search-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input type="text" id="searchInput" placeholder="ค้นหาการบ้าน หรือชื่อวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
+            <button class="clear-search" id="clearSearchBtn" hidden>✕</button>
+          </div>
 
-      <div class="filter-pills" id="filterPills">
-        <button class="pill active" data-filter="all">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-          ทั้งหมด <span class="badge-count" id="countAll">0</span>
-        </button>
-        <button class="pill" data-filter="pending">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          ยังไม่เสร็จ <span class="badge-count" id="countPending">0</span>
-        </button>
-        <button class="pill" data-filter="urgent">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          ด่วนที่สุด <span class="badge-count" id="countUrgent">0</span>
-        </button>
-        <button class="pill" data-filter="completed">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          เสร็จแล้ว <span class="badge-count" id="countCompleted">0</span>
-        </button>
-      </div>
+          <!-- Sorting Select -->
+          <div class="sort-bar">
+            <label for="sortSelect">เรียงตาม:</label>
+            <select id="sortSelect">
+              <option value="smart">🎯 แนะนำ (ด่วน + สำคัญมากสุดขึ้นก่อน)</option>
+              <option value="dueDate">📅 วันกำหนดส่ง (เร็วสุดไปช้าสุด)</option>
+              <option value="priority">⚡ ระดับความสำคัญ (สูงไปต่ำ)</option>
+              <option value="createdAt">✨ งานที่เพิ่มล่าสุด</option>
+            </select>
+          </div>
+        </section>
 
-      <!-- Sorting Select -->
-      <div class="sort-bar">
-        <label for="sortSelect">เรียงตาม:</label>
-        <select id="sortSelect">
-          <option value="smart">🎯 แนะนำ (ด่วน + สำคัญมากสุดขึ้นก่อน)</option>
-          <option value="dueDate">📅 วันกำหนดส่ง (เร็วสุดไปช้าสุด)</option>
-          <option value="priority">⚡ ระดับความสำคัญ (สูงไปต่ำ)</option>
-          <option value="createdAt">✨ งานที่เพิ่มล่าสุด</option>
-        </select>
-      </div>
-    </section>
+        <!-- Task List Container -->
+        <main class="task-list-section">
+          <div id="taskList" class="task-list">
+            <!-- Dynamic Task Cards Rendered by JS -->
+          </div>
 
-    <!-- Task List Container -->
-    <main class="task-list-section">
-      <div id="taskList" class="task-list">
-        <!-- Dynamic Task Cards Rendered by JS -->
+          <!-- Empty State -->
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <h3>ไม่มีงานการบ้านค้างอยู่!</h3>
+            <p>คุณเก่งมาก ทำงานเสร็จหมดแล้ว หรือกดปุ่ม <strong>+</strong> เพื่อเพิ่มการบ้านใหม่</p>
+          </div>
+        </main>
       </div>
 
-      <!-- Empty State -->
-      <div id="emptyState" class="empty-state hidden">
-        <div class="empty-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        </div>
-        <h3>ไม่มีงานการบ้านค้างอยู่!</h3>
-        <p>คุณเก่งมาก ทำงานเสร็จหมดแล้ว หรือกดปุ่ม <strong>+</strong> ด้านล่างเพื่อเพิ่มการบ้านใหม่</p>
-      </div>
-    </main>
+    </div>
 
-    <!-- Floating Action Button (FAB) -->
+    <!-- Floating Action Button (Circular on Mobile, Pill CTA on Desktop) -->
     <button class="fab-btn" id="openAddModalBtn" aria-label="เพิ่มการบ้านใหม่" title="เพิ่มการบ้านใหม่">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="fab-label">เพิ่มการบ้านใหม่</span>
     </button>
   </div>
 
