@@ -70,6 +70,20 @@ router.patch('/:id/toggle', async (req, res) => {
   }
 });
 
+// DELETE / - delete all tasks (reset) for current user
+router.delete('/', async (req, res) => {
+  try {
+    const filter = { userId: req.user.id };
+    if (req.query.status === 'completed') {
+      filter.status = 'completed';
+    }
+    const result = await Task.deleteMany(filter);
+    res.json({ message: 'All tasks cleared', deletedCount: result.deletedCount });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // DELETE /:id - delete task
 router.delete('/:id', async (req, res) => {
   try {

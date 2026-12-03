@@ -28,124 +28,168 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261203">
+  <link rel="stylesheet" href="css/style.css?v=20261203_v2">
 </head>
 <body>
 
-  <!-- Full Screen Auth Landing Page (Shown when logged out) -->
+  <!-- Full Screen Auth Landing Page (Minimalist Split Layout on Desktop) -->
   <div id="authLandingScreen" class="auth-landing-screen">
-    <div class="landing-card">
-      <div class="landing-header">
-        <div class="landing-logo-wrapper">
-          <img src="icons/logo_v3.jpg" alt="Logo" class="landing-logo">
+    <div class="landing-shell">
+
+      <!-- Left Brand Showcase (Visible on Desktop >= 900px) -->
+      <div class="landing-showcase">
+        <div class="showcase-brand">
+          <img src="icons/logo_v3.jpg" alt="Logo" class="showcase-logo">
+          <span>To Do List</span>
         </div>
-        <h1 class="landing-title">To Do List</h1>
-        <p class="landing-subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</p>
+        <div class="showcase-main">
+          <h2>จัดการงานและการบ้าน<br>ให้เป็นเรื่องง่าย</h2>
+          <p>จดบันทึก แยกวิชา และเช็กกำหนดส่งได้ครบในหน้าเดียว ดีไซน์เรียบง่าย สบายตา ใช้งานคล่องทั้งในคอมและมือถือ</p>
+          <ul class="showcase-features">
+            <li>
+              <span class="feature-check">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>แยกหมวดหมู่ตามวิชาและระดับความสำคัญ</span>
+            </li>
+            <li>
+              <span class="feature-check">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>ติดตามวันกำหนดส่งชัดเจน ไม่พลาดงานสำคัญ</span>
+            </li>
+            <li>
+              <span class="feature-check">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>ซิงค์ข้อมูลอัตโนมัติ ใช้งานต่อเนื่องทุกอุปกรณ์</span>
+            </li>
+          </ul>
+        </div>
+        <div class="showcase-footer">Homework & Task Planner</div>
       </div>
 
-      <!-- Landing Navigation Tabs -->
-      <div class="landing-tabs">
-        <button class="landing-tab active" id="landingTabLogin">เข้าสู่ระบบ / สลับบัญชี</button>
-        <button class="landing-tab" id="landingTabRegister">สมัครสมาชิกใหม่</button>
-      </div>
-
-      <!-- Landing Content 1: Account Cards & Login -->
-      <div id="landingLoginSection" class="landing-section">
-        <div class="landing-user-group">
-          <label class="landing-section-label">เลือกบัญชีที่มีอยู่แล้วเพื่อเข้าใช้งาน:</label>
-          <div class="user-cards-grid" id="landingUserCardsGrid">
-            <!-- Dynamic User Cards -->
+      <!-- Right Auth Form Card -->
+      <div class="landing-card">
+        <div class="landing-header">
+          <div class="landing-logo-wrapper">
+            <img src="icons/logo_v3.jpg" alt="Logo" class="landing-logo">
           </div>
+          <h1 class="landing-title">To Do List</h1>
+          <p class="landing-subtitle">จัดการการบ้านอย่างเป็นระบบ เรียบง่าย เข้าใจง่าย</p>
         </div>
 
-        <div class="google-auth-container mb-3">
-          <button type="button" class="btn btn-google google-auth-btn btn-full">
-            <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-            </svg>
-            <span>เข้าสู่ระบบด้วย Google</span>
-          </button>
+        <div class="landing-desktop-heading">
+          <h1>เข้าใช้งานบัญชีของคุณ</h1>
+          <p>เข้าสู่ระบบเพื่อดูรายการงาน หรือสมัครสมาชิกใหม่ได้ทันที</p>
         </div>
 
-        <div class="auth-divider">
-          <span>หรือเข้าสู่ระบบด้วยชื่อผู้ใช้</span>
+        <!-- Landing Navigation Tabs -->
+        <div class="landing-tabs">
+          <button class="landing-tab active" id="landingTabLogin">เข้าสู่ระบบ</button>
+          <button class="landing-tab" id="landingTabRegister">สมัครสมาชิกใหม่</button>
         </div>
 
-        <form id="landingLoginForm" class="auth-form" autocomplete="off">
-          <div class="form-group">
-            <label for="landingLoginUsername">ชื่อผู้ใช้ (Username)</label>
-            <input type="text" id="landingLoginUsername" placeholder="เช่น sxynn12345" required autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label for="landingLoginPassword">รหัสผ่าน</label>
-            <input type="password" id="landingLoginPassword" placeholder="กรอกรหัสผ่าน..." required autocomplete="current-password">
-          </div>
-          <button type="submit" class="btn btn-primary btn-full">เข้าสู่ระบบ</button>
-        </form>
-      </div>
-
-      <!-- Landing Content 2: Register -->
-      <div id="landingRegisterSection" class="landing-section hidden">
-        <div class="google-auth-container mb-3">
-          <button type="button" class="btn btn-google google-auth-btn btn-full">
-            <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-            </svg>
-            <span>สมัครสมาชิกด้วย Google</span>
-          </button>
-        </div>
-
-        <div class="auth-divider">
-          <span>หรือกรอกข้อมูลสมัครสมาชิก</span>
-        </div>
-
-        <form id="landingRegisterForm" class="auth-form" autocomplete="off">
-          <div class="form-group">
-            <label for="landingRegUsername">ชื่อผู้ใช้ (Username)</label>
-            <input type="text" id="landingRegUsername" placeholder="เช่น sxynn_student" required maxLength="20" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label for="landingRegDisplayName">ชื่อแสดงผล (Display Name)</label>
-            <input type="text" id="landingRegDisplayName" placeholder="เช่น Sxynn / เพื่อน A" required maxLength="30" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label for="landingRegEmail">อีเมล (สำหรับเชื่อมต่อ Google / กู้คืน)</label>
-            <input type="email" id="landingRegEmail" placeholder="เช่น student@gmail.com (ระบุได้)" autocomplete="email">
-          </div>
-          <div class="form-group">
-            <label for="landingRegPassword">รหัสผ่าน</label>
-            <input type="password" id="landingRegPassword" placeholder="ตั้งรหัสผ่านง่ายๆ..." required autocomplete="new-password">
-          </div>
-          <div class="form-group">
-            <label class="landing-section-label">เลือกรูปอวตารประจำตัว:</label>
-            <div class="avatar-grid-picker" id="landingAvatarPicker">
-              <div class="avatar-picker-item active" data-avatar="icons/clean_avatar_boy.png?v=8">
-                <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
-              </div>
-              <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
-                <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
-              </div>
-              <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
-                <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
-              </div>
-              <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
-                <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
-              </div>
-              <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
-                <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
-              </div>
+        <!-- Landing Content 1: Account Cards & Login -->
+        <div id="landingLoginSection" class="landing-section">
+          <div class="landing-user-group">
+            <label class="landing-section-label">บัญชีที่บันทึกไว้บนเครื่องนี้</label>
+            <div class="user-cards-grid" id="landingUserCardsGrid">
+              <!-- Dynamic User Cards -->
             </div>
           </div>
-          <button type="submit" class="btn btn-primary btn-full mt-2">ยืนยันสมัครสมาชิกใหม่</button>
-        </form>
-      </div>
 
+          <div class="google-auth-container">
+            <button type="button" class="btn btn-google google-auth-btn btn-full">
+              <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>ดำเนินการต่อด้วย Google</span>
+            </button>
+          </div>
+
+          <div class="auth-divider">
+            <span>หรือใช้ชื่อผู้ใช้</span>
+          </div>
+
+          <form id="landingLoginForm" class="auth-form" autocomplete="off">
+            <div class="form-group">
+              <label for="landingLoginUsername">ชื่อผู้ใช้ (Username)</label>
+              <input type="text" id="landingLoginUsername" placeholder="กรอกชื่อผู้ใช้" required autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="landingLoginPassword">รหัสผ่าน</label>
+              <input type="password" id="landingLoginPassword" placeholder="กรอกรหัสผ่าน" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">เข้าสู่ระบบ</button>
+          </form>
+        </div>
+
+        <!-- Landing Content 2: Register -->
+        <div id="landingRegisterSection" class="landing-section hidden">
+          <div class="google-auth-container">
+            <button type="button" class="btn btn-google google-auth-btn btn-full">
+              <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>สมัครด้วย Google</span>
+            </button>
+          </div>
+
+          <div class="auth-divider">
+            <span>หรือสมัครด้วยชื่อผู้ใช้</span>
+          </div>
+
+          <form id="landingRegisterForm" class="auth-form" autocomplete="off">
+            <div class="form-row">
+              <div class="form-group col">
+                <label for="landingRegUsername">ชื่อผู้ใช้ (Username)</label>
+                <input type="text" id="landingRegUsername" placeholder="เช่น student01" required maxLength="20" autocomplete="off">
+              </div>
+              <div class="form-group col">
+                <label for="landingRegDisplayName">ชื่อที่แสดง</label>
+                <input type="text" id="landingRegDisplayName" placeholder="เช่น น้องเอ" required maxLength="30" autocomplete="off">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="landingRegEmail">อีเมล (ไม่บังคับ)</label>
+              <input type="email" id="landingRegEmail" placeholder="student@gmail.com" autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label for="landingRegPassword">รหัสผ่าน</label>
+              <input type="password" id="landingRegPassword" placeholder="ตั้งรหัสผ่าน" required autocomplete="new-password">
+            </div>
+            <div class="form-group">
+              <label class="landing-section-label">เลือกรูปโปรไฟล์</label>
+              <div class="avatar-grid-picker" id="landingAvatarPicker">
+                <div class="avatar-picker-item active" data-avatar="icons/clean_avatar_boy.png?v=8">
+                  <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
+                </div>
+                <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
+                  <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
+                </div>
+                <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
+                  <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
+                </div>
+                <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
+                  <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
+                </div>
+                <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
+                  <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">สร้างบัญชีใหม่</button>
+          </form>
+        </div>
+
+      </div>
     </div>
   </div>
 
@@ -170,14 +214,18 @@
           </div>
         </div>
         <div class="header-actions">
+          <button type="button" class="btn-add-header" id="desktopAddTaskBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>เพิ่มงานใหม่</span>
+          </button>
           <button class="icon-btn" id="toggleSoundBtn" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียงเอฟเฟกต์">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           </button>
           <button class="icon-btn" id="toggleThemeBtn" aria-label="สลับธีม" title="สลับธีม (สว่าง/มืด)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
           <button class="icon-btn" id="openAuthBtn" aria-label="สลับผู้ใช้" title="สลับบัญชีผู้ใช้">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </button>
         </div>
       </div>
@@ -244,6 +292,14 @@
             <span class="badge-count" id="countCompleted">0</span>
           </button>
         </div>
+
+        <!-- Sidebar Reset All Data Card (Visible on Desktop) -->
+        <div class="sidebar-reset-box">
+          <button type="button" class="btn-reset-all js-open-reset-modal" id="openResetModalBtn" title="ลบรายการการบ้านทั้งหมดเพื่อเริ่มต้นใหม่">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>ล้างข้อมูลทั้งหมด (รีเซ็ตใหม่)</span>
+          </button>
+        </div>
       </aside>
 
       <!-- Main Workspace Column -->
@@ -254,19 +310,25 @@
             <span class="search-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </span>
-            <input type="text" id="searchInput" placeholder="ค้นหาการบ้าน หรือชื่อวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
+            <input type="text" id="searchInput" placeholder="ค้นหาชื่องาน หรือรายวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
             <button class="clear-search" id="clearSearchBtn" hidden>✕</button>
           </div>
 
-          <!-- Sorting Select -->
+          <!-- Sorting Select & Mobile Reset -->
           <div class="sort-bar">
-            <label for="sortSelect">เรียงตาม:</label>
-            <select id="sortSelect">
-              <option value="smart">🎯 แนะนำ (ด่วน + สำคัญมากสุดขึ้นก่อน)</option>
-              <option value="dueDate">📅 วันกำหนดส่ง (เร็วสุดไปช้าสุด)</option>
-              <option value="priority">⚡ ระดับความสำคัญ (สูงไปต่ำ)</option>
-              <option value="createdAt">✨ งานที่เพิ่มล่าสุด</option>
-            </select>
+            <div class="sort-select-group">
+              <label for="sortSelect">เรียงตาม</label>
+              <select id="sortSelect">
+                <option value="smart">แนะนำ (งานด่วนขึ้นก่อน)</option>
+                <option value="dueDate">วันกำหนดส่ง</option>
+                <option value="priority">ความสำคัญ (สูง-ต่ำ)</option>
+                <option value="createdAt">เพิ่มล่าสุด</option>
+              </select>
+            </div>
+            <button type="button" class="btn-reset-inline js-open-reset-modal" title="ล้างข้อมูลการบ้านทั้งหมด">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>รีเซ็ตทั้งหมด</span>
+            </button>
           </div>
         </section>
 
@@ -619,10 +681,14 @@
         </button>
       </div>
 
-      <!-- Delete Account Action -->
+      <!-- Profile Actions: Reset Tasks & Delete Account -->
       <div class="profile-actions">
+        <button type="button" class="btn btn-reset-outline" id="profileResetTasksBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          ล้างข้อมูลการบ้านทั้งหมด (รีเซ็ตใหม่)
+        </button>
         <button class="btn btn-danger-outline" id="deleteAccountBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
           ลบบัญชีผู้ใช้นี้
         </button>
       </div>
@@ -630,14 +696,35 @@
     </div>
   </div>
 
+  <!-- Modal 4: Reset All Data Confirmation Modal -->
+  <div class="modal-overlay" id="resetConfirmModal" tabindex="-1">
+    <div class="modal-content mobile-sheet modal-confirm">
+      <div class="modal-header">
+        <h3>รีเซ็ตข้อมูลทั้งหมด</h3>
+        <button type="button" class="close-btn" id="closeResetModalBtn">✕</button>
+      </div>
+      <div class="modal-body confirm-body">
+        <div class="confirm-icon-circle">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </div>
+        <h4>ต้องการล้างรายการงานทั้งหมดใช่ไหม?</h4>
+        <p>การบ้านและงานทั้งหมดของคุณ (ทั้งที่ทำเสร็จแล้วและยังไม่เสร็จ) จะถูกลบออกทั้งหมดเพื่อเริ่มต้นใหม่ และไม่สามารถกู้คืนได้</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelResetBtn">ยกเลิก</button>
+          <button type="button" class="btn btn-danger-solid" id="confirmResetBtn">ยืนยันล้างข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Confetti Canvas -->
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20260804_nodemo"></script>
-  <script src="js/auth.js?v=20260804_nodemo"></script>
-  <script src="js/sound.js?v=20260804_nodemo"></script>
-  <script src="js/confetti.js?v=20260804_nodemo"></script>
-  <script src="js/app.js?v=20260804_nodemo"></script>
+  <script src="js/api.js?v=20261203_v2"></script>
+  <script src="js/auth.js?v=20261203_v2"></script>
+  <script src="js/sound.js?v=20261203_v2"></script>
+  <script src="js/confetti.js?v=20261203_v2"></script>
+  <script src="js/app.js?v=20261203_v2"></script>
 </body>
 </html>

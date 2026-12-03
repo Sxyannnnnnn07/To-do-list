@@ -2,7 +2,7 @@
  * Service Worker - PWA Offline Capabilities & Caching
  */
 
-const CACHE_NAME = 'todo-list-v8';
+const CACHE_NAME = 'todo-list-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

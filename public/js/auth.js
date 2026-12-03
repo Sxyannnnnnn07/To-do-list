@@ -517,11 +517,15 @@ class AuthManager {
     if (!this.landingUserCardsGrid) return;
     const savedAccountsObj = ApiClient.getSavedAccounts();
     const users = Object.values(savedAccountsObj);
+    const userGroupEl = this.landingUserCardsGrid.closest('.landing-user-group');
 
     if (users.length === 0) {
-      this.landingUserCardsGrid.innerHTML = '<div style="font-size:0.85rem; color:var(--text-muted); text-align:center; padding:10px;">ยังไม่มีบัญชีสมาชิกบนเครื่องนี้ กรุณาสมัครสมาชิกใหม่</div>';
+      this.landingUserCardsGrid.innerHTML = '';
+      if (userGroupEl) userGroupEl.classList.add('hidden');
       return;
     }
+
+    if (userGroupEl) userGroupEl.classList.remove('hidden');
 
     this.landingUserCardsGrid.innerHTML = users.map(u => {
       const isImg = u.avatar && (u.avatar.includes('/') || u.avatar.includes('.'));

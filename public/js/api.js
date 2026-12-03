@@ -197,4 +197,11 @@ class ApiClient {
       method: 'DELETE'
     });
   }
+
+  static async clearAllTasks() {
+    localStorage.removeItem('todo_custom_subjects');
+    return this._fetch('/tasks', {
+      method: 'DELETE'
+    });
+  }
 }

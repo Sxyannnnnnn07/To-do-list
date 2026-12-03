@@ -44,10 +44,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Task Modal Elements
   const taskModalEl = document.getElementById('taskModal');
   const openAddModalBtnEl = document.getElementById('openAddModalBtn');
+  const desktopAddTaskBtnEl = document.getElementById('desktopAddTaskBtn');
   const closeTaskModalBtnEl = document.getElementById('closeTaskModalBtn');
   const cancelTaskBtnEl = document.getElementById('cancelTaskBtn');
   const taskFormEl = document.getElementById('taskForm');
   const modalTitleEl = document.getElementById('modalTitle');
+
+  // Reset Data Modal Elements
+  const resetConfirmModalEl = document.getElementById('resetConfirmModal');
+  const openResetModalBtnEl = document.getElementById('openResetModalBtn');
+  const profileResetTasksBtnEl = document.getElementById('profileResetTasksBtn');
+  const closeResetModalBtnEl = document.getElementById('closeResetModalBtn');
+  const cancelResetBtnEl = document.getElementById('cancelResetBtn');
+  const confirmResetBtnEl = document.getElementById('confirmResetBtn');
 
   const taskIdInput = document.getElementById('taskId');
   const taskSubjectSelect = document.getElementById('taskSubject');
@@ -211,6 +220,67 @@ document.addEventListener('DOMContentLoaded', async () => {
   openAddModalBtnEl.addEventListener('click', () => {
     openModalForAdd();
   });
+
+  if (desktopAddTaskBtnEl) {
+    desktopAddTaskBtnEl.addEventListener('click', () => {
+      openModalForAdd();
+    });
+  }
+
+  // Reset All Tasks Modal Flow
+  function openResetModal() {
+    if (resetConfirmModalEl) resetConfirmModalEl.classList.add('active');
+  }
+
+  function closeResetModal() {
+    if (resetConfirmModalEl) resetConfirmModalEl.classList.remove('active');
+  }
+
+  document.querySelectorAll('.js-open-reset-modal').forEach(btn => {
+    btn.addEventListener('click', openResetModal);
+  });
+  if (profileResetTasksBtnEl) {
+    profileResetTasksBtnEl.addEventListener('click', () => {
+      const profileModal = document.getElementById('profileModal');
+      if (profileModal) profileModal.classList.remove('active');
+      openResetModal();
+    });
+  }
+  if (closeResetModalBtnEl) closeResetModalBtnEl.addEventListener('click', closeResetModal);
+  if (cancelResetBtnEl) cancelResetBtnEl.addEventListener('click', closeResetModal);
+  if (resetConfirmModalEl) {
+    resetConfirmModalEl.addEventListener('click', (e) => {
+      if (e.target === resetConfirmModalEl) closeResetModal();
+    });
+  }
+
+  if (confirmResetBtnEl) {
+    confirmResetBtnEl.addEventListener('click', async () => {
+      const originalText = confirmResetBtnEl.textContent;
+      confirmResetBtnEl.disabled = true;
+      confirmResetBtnEl.textContent = 'กำลังล้างข้อมูล...';
+      try {
+        await ApiClient.clearAllTasks();
+        searchQuery = '';
+        if (searchInputEl) searchInputEl.value = '';
+        if (clearSearchBtnEl) clearSearchBtnEl.hidden = true;
+        currentFilter = 'all';
+        if (filterPillsEl) {
+          filterPillsEl.querySelectorAll('.pill').forEach(p => {
+            p.classList.toggle('active', p.dataset.filter === 'all');
+          });
+        }
+        window.hasPlayedVictoryToday = false;
+        closeResetModal();
+        await renderTasks();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการล้างข้อมูล: ' + err.message);
+      } finally {
+        confirmResetBtnEl.disabled = false;
+        confirmResetBtnEl.textContent = originalText;
+      }
+    });
+  }
 
   closeTaskModalBtnEl.addEventListener('click', closeModal);
   cancelTaskBtnEl.addEventListener('click', closeModal);
@@ -462,6 +532,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     countUrgentEl.textContent = urgent;
     countCompletedEl.textContent = completed;
 
+    document.querySelectorAll('.js-open-reset-modal').forEach(btn => {
+      btn.disabled = total === 0;
+    });
+
     const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
     progressStatusTextEl.textContent = `เสร็จแล้ว ${completed} จาก ${total} งาน`;
     progressPercentEl.textContent = `${percent}%`;
@@ -482,31 +556,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isDone = task.status === 'completed';
     const dueInfo = getDueDateBadgeInfo(task.dueDate, task.dueTime);
     const priorityLabel = task.priority === 'high' ? 'สูง' : task.priority === 'medium' ? 'ปานกลาง' : 'ต่ำ';
+    const dateLabel = `${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''}`;
+
+    const footerStatusHTML = isDone
+      ? `<span class="due-badge done">✓ เสร็จแล้ว (${formatThaiDate(task.dueDate)})</span>`
+      : `<span class="due-badge ${dueInfo.className}">${dueInfo.text} • ${dateLabel}</span>`;
 
     return `
-      <div class="task-card ${isDone ? 'completed' : ''}" data-id="${task._id || task.id}">
+      <div class="task-card priority-${task.priority} ${isDone ? 'completed' : ''}" data-id="${task._id || task.id}">
         <div class="task-header">
-          <div class="task-checkbox" title="${isDone ? 'ทำยังไม่เสร็จ' : 'ทำเสร็จแล้ว'}">
-            ${isDone ? '✓' : ''}
-          </div>
+          <button type="button" class="task-checkbox" aria-label="${isDone ? 'ยกเลิกทำเสร็จ' : 'ทำเครื่องหมายว่าเสร็จ'}" title="${isDone ? 'คลิกเพื่อเปลี่ยนเป็นยังไม่เสร็จ' : 'คลิกเมื่อทำเสร็จแล้ว'}">
+            ${isDone ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          </button>
           <div class="task-content">
             <div class="task-meta-top">
               <span class="subject-badge">${escapeHtml(task.subject)}</span>
-              <span class="priority-badge ${task.priority}">${priorityLabel}</span>
+              <span class="priority-badge ${task.priority}">ความสำคัญ${priorityLabel}</span>
             </div>
             <div class="task-title">${escapeHtml(task.title)}</div>
             ${task.detail ? `<div class="task-detail">${escapeHtml(task.detail)}</div>` : ''}
           </div>
         </div>
         <div class="task-footer">
-          <span class="due-badge ${dueInfo.className}">
-            ${dueInfo.text} (${formatThaiDate(task.dueDate)} ${task.dueTime ? task.dueTime + ' น.' : ''})
-          </span>
+          ${footerStatusHTML}
           <div class="task-actions">
-            <button class="action-btn edit-btn" title="แก้ไข">
+            <button type="button" class="action-btn edit-btn" title="แก้ไขงาน">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button class="action-btn delete-btn" title="ลบ">
+            <button type="button" class="action-btn delete-btn" title="ลบงาน">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
