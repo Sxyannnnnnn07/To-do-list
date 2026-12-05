@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: 'https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+      scope: 'https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.student-submissions.me.readonly',
       hint: currentUser.email || '',
       callback: async (tokenResponse) => {
         if (tokenResponse && tokenResponse.error) {
