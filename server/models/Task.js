@@ -21,7 +21,7 @@ const TaskSchema = new mongoose.Schema({
   },
   dueDate: {
     type: String,
-    required: true
+    default: ''
   },
   dueTime: {
     type: String,
@@ -36,6 +36,20 @@ const TaskSchema = new mongoose.Schema({
     type: String,
     enum: ['pending', 'completed'],
     default: 'pending'
+  },
+  source: {
+    type: String,
+    enum: ['manual', 'classroom'],
+    default: 'manual'
+  },
+  classroomWorkId: {
+    type: String,
+    default: null,
+    index: true
+  },
+  classroomUrl: {
+    type: String,
+    default: null
   },
   completedAt: {
     type: Number,

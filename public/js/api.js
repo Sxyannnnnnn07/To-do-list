@@ -204,4 +204,19 @@ class ApiClient {
       method: 'DELETE'
     });
   }
+
+  static async getClassroomStatus() {
+    try {
+      return await this._fetch('/classroom/status');
+    } catch (e) {
+      return { allowed: false };
+    }
+  }
+
+  static async syncClassroom(accessToken) {
+    return this._fetch('/classroom/sync', {
+      method: 'POST',
+      body: JSON.stringify({ accessToken })
+    });
+  }
 }

@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const confetti = new ConfettiEngine('confettiCanvas');
   const authManager = new AuthManager((newUser) => {
     currentUser = newUser;
+    refreshClassroomAccess();
     renderTasks();
   });
 
@@ -166,8 +167,88 @@ document.addEventListener('DOMContentLoaded', async () => {
   setTodayDefaultDate();
   
   if (currentUser && ApiClient.isLoggedIn()) {
+    refreshClassroomAccess();
     renderTasks();
   }
+
+  // --------------------------------------------------------------------------
+  // Owner-Only Google Classroom Read-Only Sync
+  // --------------------------------------------------------------------------
+  async function refreshClassroomAccess() {
+    const wrappers = document.querySelectorAll('.classroom-sync-wrapper');
+    if (!currentUser || !ApiClient.isLoggedIn()) {
+      wrappers.forEach(el => el.classList.add('hidden'));
+      return;
+    }
+    const status = await ApiClient.getClassroomStatus();
+    wrappers.forEach(el => {
+      el.classList.toggle('hidden', !status.allowed);
+    });
+  }
+
+  function setClassroomSyncLoading(isLoading) {
+    document.querySelectorAll('.js-sync-classroom').forEach(btn => {
+      btn.disabled = isLoading;
+      btn.classList.toggle('is-loading', isLoading);
+      const textEl = btn.querySelector('.sync-btn-text');
+      if (textEl) {
+        if (isLoading) {
+          btn.dataset.originalLabel = textEl.textContent;
+          textEl.textContent = 'กำลังซิงค์...';
+        } else if (btn.dataset.originalLabel) {
+          textEl.textContent = btn.dataset.originalLabel;
+        }
+      }
+    });
+  }
+
+  function handleClassroomSync() {
+    if (!currentUser || !ApiClient.isLoggedIn()) return;
+
+    const clientId = authManager.googleClientId || window.GOOGLE_CLIENT_ID || '';
+    if (!clientId) {
+      alert('ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID');
+      return;
+    }
+
+    if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
+      alert('ระบบ Google SDK ยังโหลดไม่เสร็จ กรุณาลองใหม่อีกครั้ง');
+      return;
+    }
+
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+      hint: currentUser.email || '',
+      callback: async (tokenResponse) => {
+        if (tokenResponse && tokenResponse.error) {
+          alert('ไม่สามารถเชื่อมต่อ Google Classroom ได้: ' + tokenResponse.error);
+          return;
+        }
+        if (!tokenResponse || !tokenResponse.access_token) return;
+
+        setClassroomSyncLoading(true);
+        try {
+          const result = await ApiClient.syncClassroom(tokenResponse.access_token);
+          await renderTasks();
+          alert(
+            `ซิงค์จาก Google Classroom สำเร็จ!\n` +
+            `ตรวจสอบ ${result.coursesCount} วิชา • เพิ่มใหม่ ${result.added} งาน • อัปเดต ${result.updated} งาน`
+          );
+        } catch (err) {
+          alert('ซิงค์ไม่สำเร็จ: ' + (err.message || 'กรุณาตรวจสอบสิทธิ์บัญชีมหาวิทยาลัย'));
+        } finally {
+          setClassroomSyncLoading(false);
+        }
+      }
+    });
+
+    tokenClient.requestAccessToken({ prompt: '' });
+  }
+
+  document.querySelectorAll('.js-sync-classroom').forEach(btn => {
+    btn.addEventListener('click', handleClassroomSync);
+  });
 
   // --------------------------------------------------------------------------
   // Event Bindings
@@ -488,6 +569,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (mode === 'dueDate') {
+        if (!a.dueDate && !b.dueDate) return (b.createdAt || 0) - (a.createdAt || 0);
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
         const dateA = new Date(`${a.dueDate}T${a.dueTime || '23:59'}`);
         const dateB = new Date(`${b.dueDate}T${b.dueTime || '23:59'}`);
         return dateA - dateB;
@@ -506,18 +590,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       const pWeightA = (a.priority === 'high' ? 30 : a.priority === 'medium' ? 20 : 10);
       const pWeightB = (b.priority === 'high' ? 30 : b.priority === 'medium' ? 20 : 10);
 
-      const dateA = new Date(`${a.dueDate}T${a.dueTime || '23:59'}`).getTime();
-      const dateB = new Date(`${b.dueDate}T${b.dueTime || '23:59'}`).getTime();
-
-      // Lower timestamp (nearer due date) gets higher score
       const now = Date.now();
-      const diffDaysA = Math.max(0.1, (dateA - now) / (1000 * 60 * 60 * 24));
-      const diffDaysB = Math.max(0.1, (dateB - now) / (1000 * 60 * 60 * 24));
+      let urgencyA = 0;
+      let urgencyB = 0;
 
-      const scoreA = pWeightA + (100 / diffDaysA);
-      const scoreB = pWeightB + (100 / diffDaysB);
+      if (a.dueDate) {
+        const dateA = new Date(`${a.dueDate}T${a.dueTime || '23:59'}`).getTime();
+        const diffDaysA = Math.max(0.1, (dateA - now) / (1000 * 60 * 60 * 24));
+        urgencyA = 100 / diffDaysA;
+      }
+      if (b.dueDate) {
+        const dateB = new Date(`${b.dueDate}T${b.dueTime || '23:59'}`).getTime();
+        const diffDaysB = Math.max(0.1, (dateB - now) / (1000 * 60 * 60 * 24));
+        urgencyB = 100 / diffDaysB;
+      }
 
-      return scoreB - scoreA;
+      return (pWeightB + urgencyB) - (pWeightA + urgencyA);
     });
   }
 
@@ -554,13 +642,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function createTaskCardHTML(task) {
     const isDone = task.status === 'completed';
+    const hasDue = Boolean(task.dueDate);
     const dueInfo = getDueDateBadgeInfo(task.dueDate, task.dueTime);
     const priorityLabel = task.priority === 'high' ? 'สูง' : task.priority === 'medium' ? 'ปานกลาง' : 'ต่ำ';
-    const dateLabel = `${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''}`;
+    const dateLabel = hasDue
+      ? `${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''}`
+      : '';
 
-    const footerStatusHTML = isDone
-      ? `<span class="due-badge done">✓ เสร็จแล้ว (${formatThaiDate(task.dueDate)})</span>`
-      : `<span class="due-badge ${dueInfo.className}">${dueInfo.text} • ${dateLabel}</span>`;
+    let footerStatusHTML;
+    if (isDone) {
+      footerStatusHTML = hasDue
+        ? `<span class="due-badge done">✓ เสร็จแล้ว (${formatThaiDate(task.dueDate)})</span>`
+        : `<span class="due-badge done">✓ เสร็จแล้ว</span>`;
+    } else if (!hasDue) {
+      footerStatusHTML = `<span class="due-badge none">ไม่มีวันกำหนดส่ง</span>`;
+    } else {
+      footerStatusHTML = `<span class="due-badge ${dueInfo.className}">${dueInfo.text} • ${dateLabel}</span>`;
+    }
+
+    const safeClassroomUrl =
+      task.classroomUrl && /^https:\/\/classroom\.google\.com\//i.test(task.classroomUrl)
+        ? task.classroomUrl
+        : null;
+
+    const classroomLinkHTML = safeClassroomUrl
+      ? `<a class="action-btn classroom-link-btn" href="${escapeHtml(safeClassroomUrl)}" target="_blank" rel="noopener noreferrer" title="เปิดไปส่งงานใน Google Classroom">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+         </a>`
+      : '';
 
     return `
       <div class="task-card priority-${task.priority} ${isDone ? 'completed' : ''}" data-id="${task._id || task.id}">
@@ -572,6 +681,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="task-meta-top">
               <span class="subject-badge">${escapeHtml(task.subject)}</span>
               <span class="priority-badge ${task.priority}">ความสำคัญ${priorityLabel}</span>
+              ${task.source === 'classroom' ? '<span class="classroom-badge">Classroom</span>' : ''}
             </div>
             <div class="task-title">${escapeHtml(task.title)}</div>
             ${task.detail ? `<div class="task-detail">${escapeHtml(task.detail)}</div>` : ''}
@@ -580,6 +690,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="task-footer">
           ${footerStatusHTML}
           <div class="task-actions">
+            ${classroomLinkHTML}
             <button type="button" class="action-btn edit-btn" title="แก้ไขงาน">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
@@ -597,7 +708,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // --------------------------------------------------------------------------
 
   function getDueDateBadgeInfo(dateStr, timeStr = '23:59') {
-    const target = new Date(`${dateStr}T${timeStr}`);
+    if (!dateStr) {
+      return { text: 'ไม่มีวันกำหนดส่ง', className: 'none' };
+    }
+    const target = new Date(`${dateStr}T${timeStr || '23:59'}`);
     const now = new Date();
     
     // Normalize to midnight for day comparison
@@ -621,6 +735,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function isOverdueOrToday(dateStr) {
+    if (!dateStr) return false;
     const target = new Date(dateStr);
     const now = new Date();
     target.setHours(23, 59, 59, 999);

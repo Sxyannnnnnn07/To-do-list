@@ -16,6 +16,7 @@ app.use(express.json());
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/tasks', require('./routes/tasks'));
+app.use('/api/classroom', require('./routes/classroom'));
 
 // Serve static files — disable cache for JS/CSS/HTML to fix Safari iOS stale cache
 app.use((req, res, next) => {
