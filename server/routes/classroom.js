@@ -110,8 +110,8 @@ router.get('/status', async (req, res) => {
   }
 });
 
-// POST /api/classroom/sync — read-only sync from Google Classroom into current user's tasks
-router.post('/sync', async (req, res) => {
+// POST /api/classroom/courses — fetch active Google Classroom courses list for Course Picker
+router.post('/courses', async (req, res) => {
   try {
     const check = await isAllowedClassroomOwner(req.user.id);
     if (!check.allowed) {
@@ -123,12 +123,55 @@ router.post('/sync', async (req, res) => {
       return res.status(400).json({ message: 'Missing Google Classroom access token' });
     }
 
-    // 1. Fetch active courses
     const coursesData = await fetchClassroomJSON(
-      'https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=50',
+      'https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=100',
       accessToken
     );
-    const courses = coursesData.courses || [];
+
+    const courses = (coursesData.courses || [])
+      .map(c => ({
+        id: c.id,
+        name: (c.name || 'ไม่มีชื่อวิชา').trim(),
+        section: (c.section || '').trim()
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+
+    res.json({ courses });
+  } catch (error) {
+    console.error('Classroom courses error:', error);
+    const status = error.status === 401 || error.status === 403 ? error.status : 500;
+    res.status(status).json({
+      message: error.message || 'ไม่สามารถดึงรายชื่อวิชาจาก Google Classroom ได้'
+    });
+  }
+});
+
+// POST /api/classroom/sync — read-only sync from Google Classroom into current user's tasks
+// Supports syncing a single course `{ accessToken, course: { id, name } }` for real-time 1-100% progress,
+// or all active courses if `course` is omitted.
+router.post('/sync', async (req, res) => {
+  try {
+    const check = await isAllowedClassroomOwner(req.user.id);
+    if (!check.allowed) {
+      return res.status(403).json({ message: 'บัญชีนี้ไม่มีสิทธิ์ใช้งานฟีเจอร์ซิงค์ Google Classroom' });
+    }
+
+    const { accessToken, course: singleCourse } = req.body;
+    if (!accessToken || typeof accessToken !== 'string') {
+      return res.status(400).json({ message: 'Missing Google Classroom access token' });
+    }
+
+    // 1. Determine courses to sync (single course or fetch all active courses)
+    let courses = [];
+    if (singleCourse && singleCourse.id) {
+      courses = [{ id: singleCourse.id, name: singleCourse.name || 'Google Classroom' }];
+    } else {
+      const coursesData = await fetchClassroomJSON(
+        'https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=50',
+        accessToken
+      );
+      courses = coursesData.courses || [];
+    }
 
     if (courses.length === 0) {
       return res.json({ added: 0, updated: 0, skipped: 0, coursesCount: 0 });

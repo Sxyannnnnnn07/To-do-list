@@ -28,7 +28,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261205">
+  <link rel="stylesheet" href="css/style.css?v=20261205_v3">
 </head>
 <body>
 
@@ -342,6 +342,42 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
                 <span>รีเซ็ตทั้งหมด</span>
               </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Subject Filter & Multi-Tag Bar (Directly below Search Bar) -->
+        <section class="subject-filter-section" id="subjectFilterSection">
+          <div class="subject-filter-row">
+            <button type="button" class="subject-pill active" id="subjectAllTab" data-subject="__all__">
+              <span>ทุกวิชา</span>
+              <span class="subject-pill-count" id="subjectAllCount">0</span>
+            </button>
+
+            <div class="subject-tag-picker-wrap">
+              <button type="button" class="subject-tag-trigger" id="subjectTagTriggerBtn" aria-expanded="false" title="เลือกแท็กดูเฉพาะบางวิชา">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span id="subjectTagTriggerText">เลือกวิชา</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+
+              <!-- Multi-Subject Tag Popover -->
+              <div class="subject-tag-popover hidden" id="subjectTagPopover">
+                <div class="popover-search-wrap">
+                  <input type="text" id="subjectPopoverSearch" placeholder="ค้นหาชื่อวิชา..." autocomplete="off">
+                </div>
+                <div class="popover-subject-list" id="popoverSubjectList">
+                  <!-- Dynamic subject checkboxes -->
+                </div>
+                <div class="popover-footer">
+                  <button type="button" class="popover-clear-btn" id="clearSubjectTagsBtn">ล้างที่เลือก</button>
+                  <button type="button" class="popover-done-btn" id="closeSubjectPopoverBtn">เสร็จสิ้น</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="subject-pills-scroll" id="subjectPillsContainer">
+              <!-- Dynamic individual subject pills with counts -->
             </div>
           </div>
         </section>
@@ -731,14 +767,73 @@
     </div>
   </div>
 
+  <!-- Modal 5: Google Classroom Course Picker Modal (Starred Favorites + All Courses) -->
+  <div class="modal-overlay" id="classroomCourseModal" tabindex="-1">
+    <div class="modal-content mobile-sheet modal-course-picker">
+      <div class="modal-header">
+        <div>
+          <h3>เลือกวิชาที่จะซิงค์จาก Classroom</h3>
+          <p class="modal-subtext">กดดาว ⭐ เพื่อปักหมุดวิชาที่เรียนเทอมนี้ไว้ด้านบน</p>
+        </div>
+        <button type="button" class="close-btn" id="closeCourseModalBtn">✕</button>
+      </div>
+      <div class="modal-body course-picker-body">
+        <div class="course-search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="courseSearchInput" placeholder="ค้นหาชื่อวิชา..." autocomplete="off">
+        </div>
+
+        <div class="course-quick-actions">
+          <div class="course-quick-btns">
+            <button type="button" class="btn-chip" id="selectStarredCoursesBtn">⭐ เลือกวิชาติดดาว</button>
+            <button type="button" class="btn-chip" id="selectAllCoursesBtn">เลือกทั้งหมด</button>
+            <button type="button" class="btn-chip" id="clearAllCoursesBtn">ล้างที่เลือก</button>
+          </div>
+          <span class="course-selected-count" id="courseSelectedCount">เลือกแล้ว 0 วิชา</span>
+        </div>
+
+        <div class="course-picker-list" id="coursePickerList">
+          <!-- Dynamic 2 Sections: ⭐ วิชาติดดาว & 📚 วิชาทั้งหมด -->
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelCourseSyncBtn">ยกเลิก</button>
+          <button type="button" class="btn btn-primary" id="startClassroomSyncBtn" disabled>เริ่มซิงค์ (0 วิชา)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Real-Time Sync Progress Toast (1% - 100%) -->
+  <div class="sync-progress-toast hidden" id="syncProgressToast" role="status" aria-live="polite">
+    <div class="sync-toast-header">
+      <div class="sync-toast-title-wrap">
+        <span class="sync-toast-icon" id="syncToastIcon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </span>
+        <div class="sync-toast-texts">
+          <div class="sync-toast-title" id="syncToastTitle">กำลังซิงค์ข้อมูลจาก Classroom...</div>
+          <div class="sync-toast-sub" id="syncToastSub">กำลังเชื่อมต่อ...</div>
+        </div>
+      </div>
+      <div class="sync-toast-right">
+        <span class="sync-toast-percent" id="syncToastPercent">0%</span>
+        <button type="button" class="sync-toast-close hidden" id="closeSyncToastBtn" aria-label="ปิด">✕</button>
+      </div>
+    </div>
+    <div class="sync-toast-bar-bg">
+      <div class="sync-toast-bar-fill" id="syncToastBarFill" style="width: 0%;"></div>
+    </div>
+  </div>
+
   <!-- Confetti Canvas -->
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261205"></script>
-  <script src="js/auth.js?v=20261205"></script>
-  <script src="js/sound.js?v=20261205"></script>
-  <script src="js/confetti.js?v=20261205"></script>
-  <script src="js/app.js?v=20261205_v2"></script>
+  <script src="js/api.js?v=20261205_v3"></script>
+  <script src="js/auth.js?v=20261205_v3"></script>
+  <script src="js/sound.js?v=20261205_v3"></script>
+  <script src="js/confetti.js?v=20261205_v3"></script>
+  <script src="js/app.js?v=20261205_v3"></script>
 </body>
 </html>

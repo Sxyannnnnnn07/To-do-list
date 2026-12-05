@@ -213,10 +213,18 @@ class ApiClient {
     }
   }
 
-  static async syncClassroom(accessToken) {
-    return this._fetch('/classroom/sync', {
+  static async getClassroomCourses(accessToken) {
+    return this._fetch('/classroom/courses', {
       method: 'POST',
       body: JSON.stringify({ accessToken })
+    });
+  }
+
+  static async syncClassroom(accessToken, course = null) {
+    const body = course ? { accessToken, course } : { accessToken };
+    return this._fetch('/classroom/sync', {
+      method: 'POST',
+      body: JSON.stringify(body)
     });
   }
 }

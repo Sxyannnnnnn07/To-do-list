@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentFilter = 'all';
   let currentSort = 'smart';
   let searchQuery = '';
+  let selectedSubjects = new Set();
+  let lastLoadedTasks = [];
   
   // Theme State
   let currentTheme = localStorage.getItem('todo_theme') || 'light';
@@ -172,8 +174,323 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // --------------------------------------------------------------------------
-  // Owner-Only Google Classroom Read-Only Sync
+  // Owner-Only Google Classroom Course Picker + Real-Time Progress Sync
   // --------------------------------------------------------------------------
+  const STARRED_COURSES_KEY = 'todo_classroom_starred_courses';
+  let classroomAccessToken = null;
+  let classroomCourses = [];
+  let selectedCourseIds = new Set();
+  let syncToastHideTimer = null;
+
+  const courseModalEl = document.getElementById('classroomCourseModal');
+  const closeCourseModalBtnEl = document.getElementById('closeCourseModalBtn');
+  const cancelCourseSyncBtnEl = document.getElementById('cancelCourseSyncBtn');
+  const courseSearchInputEl = document.getElementById('courseSearchInput');
+  const coursePickerListEl = document.getElementById('coursePickerList');
+  const courseSelectedCountEl = document.getElementById('courseSelectedCount');
+  const startClassroomSyncBtnEl = document.getElementById('startClassroomSyncBtn');
+  const selectStarredCoursesBtnEl = document.getElementById('selectStarredCoursesBtn');
+  const selectAllCoursesBtnEl = document.getElementById('selectAllCoursesBtn');
+  const clearAllCoursesBtnEl = document.getElementById('clearAllCoursesBtn');
+
+  const syncToastEl = document.getElementById('syncProgressToast');
+  const syncToastIconEl = document.getElementById('syncToastIcon');
+  const syncToastTitleEl = document.getElementById('syncToastTitle');
+  const syncToastSubEl = document.getElementById('syncToastSub');
+  const syncToastPercentEl = document.getElementById('syncToastPercent');
+  const syncToastBarFillEl = document.getElementById('syncToastBarFill');
+  const closeSyncToastBtnEl = document.getElementById('closeSyncToastBtn');
+
+  const SYNC_ICON_SPIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
+  const SYNC_ICON_DONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const SYNC_ICON_ERR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+
+  function showSyncToast({ title, sub, percent, state = 'syncing' }) {
+    if (!syncToastEl) return;
+    if (syncToastHideTimer) {
+      clearTimeout(syncToastHideTimer);
+      syncToastHideTimer = null;
+    }
+    syncToastEl.classList.remove('hidden', 'is-syncing', 'is-done', 'is-error');
+    syncToastEl.classList.add(state === 'done' ? 'is-done' : state === 'error' ? 'is-error' : 'is-syncing');
+    if (syncToastIconEl) {
+      syncToastIconEl.innerHTML = state === 'done' ? SYNC_ICON_DONE : state === 'error' ? SYNC_ICON_ERR : SYNC_ICON_SPIN;
+    }
+    if (syncToastTitleEl) syncToastTitleEl.textContent = title || '';
+    if (syncToastSubEl) syncToastSubEl.textContent = sub || '';
+    const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
+    if (syncToastPercentEl) syncToastPercentEl.textContent = `${clamped}%`;
+    if (syncToastBarFillEl) syncToastBarFillEl.style.width = `${clamped}%`;
+    if (closeSyncToastBtnEl) closeSyncToastBtnEl.classList.toggle('hidden', state === 'syncing');
+
+    if (state === 'done') {
+      syncToastHideTimer = setTimeout(() => {
+        hideSyncToast();
+      }, 4500);
+    }
+  }
+
+  function hideSyncToast() {
+    if (syncToastHideTimer) {
+      clearTimeout(syncToastHideTimer);
+      syncToastHideTimer = null;
+    }
+    if (syncToastEl) syncToastEl.classList.add('hidden');
+  }
+
+  if (closeSyncToastBtnEl) {
+    closeSyncToastBtnEl.addEventListener('click', hideSyncToast);
+  }
+
+  function getStarredCourseIds() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STARRED_COURSES_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveStarredCourseIds(idSet) {
+    localStorage.setItem(STARRED_COURSES_KEY, JSON.stringify(Array.from(idSet)));
+  }
+
+  function updateCourseSelectionUI() {
+    const count = selectedCourseIds.size;
+    if (courseSelectedCountEl) {
+      courseSelectedCountEl.textContent = `เลือกแล้ว ${count} จาก ${classroomCourses.length} วิชา`;
+    }
+    if (startClassroomSyncBtnEl) {
+      startClassroomSyncBtnEl.disabled = count === 0;
+      startClassroomSyncBtnEl.textContent = `เริ่มซิงค์ (${count} วิชา)`;
+    }
+  }
+
+  function renderCoursePickerList() {
+    if (!coursePickerListEl) return;
+    const query = (courseSearchInputEl?.value || '').trim().toLowerCase();
+    const starredSet = getStarredCourseIds();
+
+    const filtered = classroomCourses.filter(c => {
+      if (!query) return true;
+      return c.name.toLowerCase().includes(query) || (c.section || '').toLowerCase().includes(query);
+    });
+
+    const starredCourses = filtered.filter(c => starredSet.has(c.id));
+    const otherCourses = filtered.filter(c => !starredSet.has(c.id));
+
+    const buildRow = (course, isStarred) => {
+      const isChecked = selectedCourseIds.has(course.id);
+      return `
+        <div class="course-item-row ${isChecked ? 'selected' : ''}" data-course-id="${escapeHtml(course.id)}">
+          <label class="course-item-label">
+            <input type="checkbox" class="course-checkbox" value="${escapeHtml(course.id)}" ${isChecked ? 'checked' : ''}>
+            <div class="course-item-info">
+              <span class="course-item-name" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</span>
+              ${course.section ? `<span class="course-item-section">${escapeHtml(course.section)}</span>` : ''}
+            </div>
+          </label>
+          <button type="button" class="course-star-btn ${isStarred ? 'starred' : ''}" data-star-id="${escapeHtml(course.id)}" title="${isStarred ? 'เอาออกจากวิชาติดดาว' : 'เพิ่มเป็นวิชาติดดาว (รายการโปรด)'}">
+            ${isStarred ? '★' : '☆'}
+          </button>
+        </div>
+      `;
+    };
+
+    const starredSectionHTML = `
+      <div class="course-section">
+        <div class="course-section-header">
+          <span>⭐ วิชาติดดาว (รายการโปรด)</span>
+          <span>${starredCourses.length} วิชา</span>
+        </div>
+        ${starredCourses.length > 0
+          ? starredCourses.map(c => buildRow(c, true)).join('')
+          : '<div class="course-section-empty">ยังไม่มีวิชาติดดาว — กดปุ่ม ☆ ด้านขวาของวิชาที่เรียนเทอมนี้เพื่อปักหมุดไว้ด้านบน</div>'}
+      </div>
+    `;
+
+    const allSectionHTML = `
+      <div class="course-section">
+        <div class="course-section-header">
+          <span>📚 วิชาทั้งหมด</span>
+          <span>${otherCourses.length} วิชา</span>
+        </div>
+        ${otherCourses.length > 0
+          ? otherCourses.map(c => buildRow(c, false)).join('')
+          : '<div class="course-section-empty">ไม่พบรายวิชาเพิ่มเติม</div>'}
+      </div>
+    `;
+
+    coursePickerListEl.innerHTML = starredSectionHTML + allSectionHTML;
+
+    // Bind checkbox & star buttons
+    coursePickerListEl.querySelectorAll('.course-checkbox').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        const id = e.target.value;
+        const row = e.target.closest('.course-item-row');
+        if (e.target.checked) {
+          selectedCourseIds.add(id);
+          if (row) row.classList.add('selected');
+        } else {
+          selectedCourseIds.delete(id);
+          if (row) row.classList.remove('selected');
+        }
+        updateCourseSelectionUI();
+      });
+    });
+
+    coursePickerListEl.querySelectorAll('.course-star-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.starId;
+        const currentStarred = getStarredCourseIds();
+        if (currentStarred.has(id)) {
+          currentStarred.delete(id);
+        } else {
+          currentStarred.add(id);
+          selectedCourseIds.add(id);
+        }
+        saveStarredCourseIds(currentStarred);
+        renderCoursePickerList();
+        updateCourseSelectionUI();
+      });
+    });
+
+    updateCourseSelectionUI();
+  }
+
+  function openCoursePickerModal(courses) {
+    classroomCourses = courses || [];
+    const starredSet = getStarredCourseIds();
+    // Pre-select starred courses if any exist (user can freely adjust every time)
+    selectedCourseIds = new Set(
+      classroomCourses.filter(c => starredSet.has(c.id)).map(c => c.id)
+    );
+    if (courseSearchInputEl) courseSearchInputEl.value = '';
+    renderCoursePickerList();
+    if (courseModalEl) courseModalEl.classList.add('active');
+  }
+
+  function closeCoursePickerModal() {
+    if (courseModalEl) courseModalEl.classList.remove('active');
+  }
+
+  if (closeCourseModalBtnEl) closeCourseModalBtnEl.addEventListener('click', closeCoursePickerModal);
+  if (cancelCourseSyncBtnEl) cancelCourseSyncBtnEl.addEventListener('click', closeCoursePickerModal);
+  if (courseModalEl) {
+    courseModalEl.addEventListener('click', (e) => {
+      if (e.target === courseModalEl) closeCoursePickerModal();
+    });
+  }
+  if (courseSearchInputEl) {
+    courseSearchInputEl.addEventListener('input', renderCoursePickerList);
+  }
+  if (selectStarredCoursesBtnEl) {
+    selectStarredCoursesBtnEl.addEventListener('click', () => {
+      const starredSet = getStarredCourseIds();
+      selectedCourseIds = new Set(
+        classroomCourses.filter(c => starredSet.has(c.id)).map(c => c.id)
+      );
+      renderCoursePickerList();
+    });
+  }
+  if (selectAllCoursesBtnEl) {
+    selectAllCoursesBtnEl.addEventListener('click', () => {
+      const query = (courseSearchInputEl?.value || '').trim().toLowerCase();
+      classroomCourses.forEach(c => {
+        if (!query || c.name.toLowerCase().includes(query) || (c.section || '').toLowerCase().includes(query)) {
+          selectedCourseIds.add(c.id);
+        }
+      });
+      renderCoursePickerList();
+    });
+  }
+  if (clearAllCoursesBtnEl) {
+    clearAllCoursesBtnEl.addEventListener('click', () => {
+      selectedCourseIds.clear();
+      renderCoursePickerList();
+    });
+  }
+
+  if (startClassroomSyncBtnEl) {
+    startClassroomSyncBtnEl.addEventListener('click', async () => {
+      const chosenCourses = classroomCourses.filter(c => selectedCourseIds.has(c.id));
+      if (chosenCourses.length === 0 || !classroomAccessToken) return;
+
+      const token = classroomAccessToken;
+      closeCoursePickerModal();
+      setClassroomSyncLoading(true);
+
+      let totalAdded = 0;
+      let totalUpdated = 0;
+      let failedCount = 0;
+      const total = chosenCourses.length;
+
+      showSyncToast({
+        title: 'กำลังซิงค์ข้อมูลจาก Google Classroom',
+        sub: `กำลังเตรียมซิงค์ ${total} วิชา...`,
+        percent: 5,
+        state: 'syncing'
+      });
+
+      try {
+        for (let i = 0; i < total; i++) {
+          const course = chosenCourses[i];
+          const startPct = Math.round(5 + (i / total) * 88);
+          showSyncToast({
+            title: `กำลังซิงค์ข้อมูล (${i + 1}/${total} วิชา)`,
+            sub: course.name,
+            percent: startPct,
+            state: 'syncing'
+          });
+
+          try {
+            const res = await ApiClient.syncClassroom(token, { id: course.id, name: course.name });
+            totalAdded += res.added || 0;
+            totalUpdated += res.updated || 0;
+          } catch (courseErr) {
+            console.error(`Failed syncing course ${course.name}:`, courseErr);
+            failedCount++;
+          }
+
+          const endPct = Math.round(5 + ((i + 1) / total) * 88);
+          showSyncToast({
+            title: `กำลังซิงค์ข้อมูล (${i + 1}/${total} วิชา)`,
+            sub: course.name,
+            percent: endPct,
+            state: 'syncing'
+          });
+        }
+
+        showSyncToast({
+          title: 'กำลังอัปเดตหน้าจอ...',
+          sub: 'จัดเรียงรายการงานล่าสุด',
+          percent: 96,
+          state: 'syncing'
+        });
+
+        await renderTasks();
+
+        showSyncToast({
+          title: 'ซิงค์ Google Classroom เสร็จสมบูรณ์!',
+          sub: `ซิงค์ ${total - failedCount}/${total} วิชา • เพิ่มใหม่ ${totalAdded} งาน • อัปเดต ${totalUpdated} งาน`,
+          percent: 100,
+          state: 'done'
+        });
+      } catch (err) {
+        showSyncToast({
+          title: 'เกิดข้อผิดพลาดในการซิงค์',
+          sub: err.message || 'กรุณาลองใหม่อีกครั้ง',
+          percent: 100,
+          state: 'error'
+        });
+      } finally {
+        classroomAccessToken = null;
+        setClassroomSyncLoading(false);
+      }
+    });
+  }
+
   async function refreshClassroomAccess() {
     const wrappers = document.querySelectorAll('.classroom-sync-wrapper');
     if (!currentUser || !ApiClient.isLoggedIn()) {
@@ -193,7 +510,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const textEl = btn.querySelector('.sync-btn-text');
       if (textEl) {
         if (isLoading) {
-          btn.dataset.originalLabel = textEl.textContent;
+          if (!btn.dataset.originalLabel) btn.dataset.originalLabel = textEl.textContent;
           textEl.textContent = 'กำลังซิงค์...';
         } else if (btn.dataset.originalLabel) {
           textEl.textContent = btn.dataset.originalLabel;
@@ -222,21 +539,45 @@ document.addEventListener('DOMContentLoaded', async () => {
       hint: currentUser.email || '',
       callback: async (tokenResponse) => {
         if (tokenResponse && tokenResponse.error) {
-          alert('ไม่สามารถเชื่อมต่อ Google Classroom ได้: ' + tokenResponse.error);
+          showSyncToast({
+            title: 'ไม่สามารถเชื่อมต่อ Google Classroom ได้',
+            sub: tokenResponse.error,
+            percent: 100,
+            state: 'error'
+          });
           return;
         }
         if (!tokenResponse || !tokenResponse.access_token) return;
 
+        classroomAccessToken = tokenResponse.access_token;
         setClassroomSyncLoading(true);
+        showSyncToast({
+          title: 'กำลังโหลดรายชื่อวิชา...',
+          sub: 'ดึงรายชื่อชั้นเรียนจาก Google Classroom',
+          percent: 15,
+          state: 'syncing'
+        });
+
         try {
-          const result = await ApiClient.syncClassroom(tokenResponse.access_token);
-          await renderTasks();
-          alert(
-            `ซิงค์จาก Google Classroom สำเร็จ!\n` +
-            `ตรวจสอบ ${result.coursesCount} วิชา • เพิ่มใหม่ ${result.added} งาน • อัปเดต ${result.updated} งาน`
-          );
+          const data = await ApiClient.getClassroomCourses(classroomAccessToken);
+          hideSyncToast();
+          if (!data.courses || data.courses.length === 0) {
+            showSyncToast({
+              title: 'ไม่พบรายวิชาที่เปิดอยู่',
+              sub: 'ไม่มีชั้นเรียนสถานะ Active ในบัญชีนี้',
+              percent: 100,
+              state: 'done'
+            });
+            return;
+          }
+          openCoursePickerModal(data.courses);
         } catch (err) {
-          alert('ซิงค์ไม่สำเร็จ: ' + (err.message || 'กรุณาตรวจสอบสิทธิ์บัญชีมหาวิทยาลัย'));
+          showSyncToast({
+            title: 'ดึงรายชื่อวิชาไม่สำเร็จ',
+            sub: err.message || 'กรุณาตรวจสอบสิทธิ์บัญชีมหาวิทยาลัย',
+            percent: 100,
+            state: 'error'
+          });
         } finally {
           setClassroomSyncLoading(false);
         }
@@ -249,6 +590,183 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.js-sync-classroom').forEach(btn => {
     btn.addEventListener('click', handleClassroomSync);
   });
+
+  // --------------------------------------------------------------------------
+  // Subject Filter & Multi-Tag Bar (Directly below Search Bar)
+  // --------------------------------------------------------------------------
+  const subjectFilterSectionEl = document.getElementById('subjectFilterSection');
+  const subjectAllTabEl = document.getElementById('subjectAllTab');
+  const subjectAllCountEl = document.getElementById('subjectAllCount');
+  const subjectPillsContainerEl = document.getElementById('subjectPillsContainer');
+  const subjectTagTriggerBtnEl = document.getElementById('subjectTagTriggerBtn');
+  const subjectTagTriggerTextEl = document.getElementById('subjectTagTriggerText');
+  const subjectTagPopoverEl = document.getElementById('subjectTagPopover');
+  const subjectPopoverSearchEl = document.getElementById('subjectPopoverSearch');
+  const popoverSubjectListEl = document.getElementById('popoverSubjectList');
+  const clearSubjectTagsBtnEl = document.getElementById('clearSubjectTagsBtn');
+  const closeSubjectPopoverBtnEl = document.getElementById('closeSubjectPopoverBtn');
+
+  function getStatusFilteredTasks(tasks) {
+    return tasks.filter(task => {
+      if (currentFilter === 'pending') return task.status === 'pending';
+      if (currentFilter === 'completed') return task.status === 'completed';
+      if (currentFilter === 'urgent') return task.status === 'pending' && (task.priority === 'high' || isOverdueOrToday(task.dueDate));
+      return true;
+    });
+  }
+
+  function getSubjectCounts(tasks) {
+    const statusFiltered = getStatusFilteredTasks(tasks);
+    const map = new Map();
+    for (const t of statusFiltered) {
+      const subj = (t.subject || 'ทั่วไป/อื่นๆ').trim();
+      map.set(subj, (map.get(subj) || 0) + 1);
+    }
+    // Also keep any currently selected subject visible even if 0 in current status tab
+    for (const s of selectedSubjects) {
+      if (!map.has(s)) map.set(s, 0);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'th'));
+  }
+
+  function renderSubjectPopoverList() {
+    if (!popoverSubjectListEl) return;
+    const entries = getSubjectCounts(lastLoadedTasks);
+    const q = (subjectPopoverSearchEl?.value || '').trim().toLowerCase();
+    const filteredEntries = entries.filter(([name]) => !q || name.toLowerCase().includes(q));
+
+    if (filteredEntries.length === 0) {
+      popoverSubjectListEl.innerHTML = '<div class="course-section-empty">ไม่พบรายวิชา</div>';
+      return;
+    }
+
+    popoverSubjectListEl.innerHTML = filteredEntries.map(([name, count]) => {
+      const checked = selectedSubjects.has(name);
+      return `
+        <label class="popover-subject-item">
+          <span class="popover-subject-left">
+            <input type="checkbox" class="popover-subject-cb" value="${escapeHtml(name)}" ${checked ? 'checked' : ''}>
+            <span class="popover-subject-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+          </span>
+          <span class="subject-pill-count">${count}</span>
+        </label>
+      `;
+    }).join('');
+
+    popoverSubjectListEl.querySelectorAll('.popover-subject-cb').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        const subj = e.target.value;
+        if (e.target.checked) {
+          selectedSubjects.add(subj);
+        } else {
+          selectedSubjects.delete(subj);
+        }
+        renderTasksFromCache();
+      });
+    });
+  }
+
+  function renderSubjectFilterBar(tasks) {
+    if (!subjectFilterSectionEl) return;
+    if (!tasks || tasks.length === 0) {
+      subjectFilterSectionEl.classList.add('hidden');
+      return;
+    }
+    subjectFilterSectionEl.classList.remove('hidden');
+
+    // Prune subjects that no longer exist in all tasks
+    const existingSet = new Set(tasks.map(t => (t.subject || 'ทั่วไป/อื่นๆ').trim()));
+    for (const s of Array.from(selectedSubjects)) {
+      if (!existingSet.has(s)) selectedSubjects.delete(s);
+    }
+
+    const statusTasks = getStatusFilteredTasks(tasks);
+    const entries = getSubjectCounts(tasks);
+
+    if (subjectAllCountEl) subjectAllCountEl.textContent = statusTasks.length;
+    if (subjectAllTabEl) subjectAllTabEl.classList.toggle('active', selectedSubjects.size === 0);
+
+    if (subjectTagTriggerBtnEl && subjectTagTriggerTextEl) {
+      const hasSel = selectedSubjects.size > 0;
+      subjectTagTriggerBtnEl.classList.toggle('has-selection', hasSel);
+      subjectTagTriggerTextEl.textContent = hasSel ? `เลือกวิชา (${selectedSubjects.size})` : 'เลือกวิชา';
+    }
+
+    if (subjectPillsContainerEl) {
+      subjectPillsContainerEl.innerHTML = entries.map(([name, count]) => {
+        const isActive = selectedSubjects.has(name);
+        return `
+          <button type="button" class="subject-pill ${isActive ? 'active' : ''}" data-subject="${escapeHtml(name)}" title="${escapeHtml(name)} (${count} งาน)">
+            <span class="subject-pill-name">${escapeHtml(name)}</span>
+            <span class="subject-pill-count">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      subjectPillsContainerEl.querySelectorAll('.subject-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const subj = btn.dataset.subject;
+          if (selectedSubjects.size === 1 && selectedSubjects.has(subj)) {
+            selectedSubjects.clear();
+          } else {
+            selectedSubjects = new Set([subj]);
+          }
+          renderTasksFromCache();
+        });
+      });
+    }
+
+    if (subjectTagPopoverEl && !subjectTagPopoverEl.classList.contains('hidden')) {
+      renderSubjectPopoverList();
+    }
+  }
+
+  if (subjectAllTabEl) {
+    subjectAllTabEl.addEventListener('click', () => {
+      selectedSubjects.clear();
+      renderTasksFromCache();
+    });
+  }
+
+  if (subjectTagTriggerBtnEl && subjectTagPopoverEl) {
+    subjectTagTriggerBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = subjectTagPopoverEl.classList.contains('hidden');
+      subjectTagPopoverEl.classList.toggle('hidden', !willOpen);
+      subjectTagTriggerBtnEl.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        if (subjectPopoverSearchEl) subjectPopoverSearchEl.value = '';
+        renderSubjectPopoverList();
+        if (subjectPopoverSearchEl) subjectPopoverSearchEl.focus();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!subjectTagPopoverEl.classList.contains('hidden') && !e.target.closest('.subject-tag-picker-wrap')) {
+        subjectTagPopoverEl.classList.add('hidden');
+        subjectTagTriggerBtnEl.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  if (subjectPopoverSearchEl) {
+    subjectPopoverSearchEl.addEventListener('input', renderSubjectPopoverList);
+  }
+
+  if (clearSubjectTagsBtnEl) {
+    clearSubjectTagsBtnEl.addEventListener('click', () => {
+      selectedSubjects.clear();
+      renderTasksFromCache();
+      renderSubjectPopoverList();
+    });
+  }
+
+  if (closeSubjectPopoverBtnEl && subjectTagPopoverEl) {
+    closeSubjectPopoverBtnEl.addEventListener('click', () => {
+      subjectTagPopoverEl.classList.add('hidden');
+      if (subjectTagTriggerBtnEl) subjectTagTriggerBtnEl.setAttribute('aria-expanded', 'false');
+    });
+  }
 
   // --------------------------------------------------------------------------
   // Event Bindings
@@ -343,6 +861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         await ApiClient.clearAllTasks();
         searchQuery = '';
+        selectedSubjects.clear();
         if (searchInputEl) searchInputEl.value = '';
         if (clearSearchBtnEl) clearSearchBtnEl.hidden = true;
         currentFilter = 'all';
@@ -482,12 +1001,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
       console.error('Failed to load tasks', err);
     }
-    
+
+    lastLoadedTasks = allTasks;
+    renderTasksFromCache();
+  }
+
+  function renderTasksFromCache() {
+    const allTasks = lastLoadedTasks || [];
+
     // Calculate Summary Stats
     updateSummaryStats(allTasks);
 
-    // Apply Filter & Search
+    // Render Subject Filter Bar (below Search Bar)
+    renderSubjectFilterBar(allTasks);
+
+    // Apply Filter, Subject Tags & Search
     let filtered = allTasks.filter(task => {
+      // Subject Filter
+      if (selectedSubjects.size > 0) {
+        const subj = (task.subject || 'ทั่วไป/อื่นๆ').trim();
+        if (!selectedSubjects.has(subj)) return false;
+      }
+
       // Search
       if (searchQuery) {
         const matchesTitle = task.title.toLowerCase().includes(searchQuery);
