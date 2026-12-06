@@ -11,6 +11,100 @@ document.addEventListener('DOMContentLoaded', async () => {
   let searchQuery = '';
   let selectedSubjects = new Set();
   let lastLoadedTasks = [];
+  let isCompletedSectionExpanded = false;
+  const pendingDeletes = new Map(); // taskId -> { task, timerId }
+
+  // Deterministic Pastel Subject Color Index (0..7)
+  function getSubjectColorIndex(subjectName) {
+    const str = (subjectName || 'ทั่วไป').trim().toLowerCase();
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash) % 8;
+  }
+
+  // Minimalist Action Toast + 5-Second Undo Controller (Exposed globally for auth.js too)
+  const actionToastEl = document.getElementById('actionToast');
+  const actionToastMsgEl = document.getElementById('actionToastMsg');
+  const actionToastUndoBtnEl = document.getElementById('actionToastUndoBtn');
+  const actionToastCloseBtnEl = document.getElementById('actionToastCloseBtn');
+  const actionToastTimerWrapEl = document.getElementById('actionToastTimerWrap');
+  const actionToastTimerBarEl = document.getElementById('actionToastTimerBar');
+  let actionToastTimer = null;
+  let currentUndoCallback = null;
+
+  function hideActionToast() {
+    if (actionToastTimer) {
+      clearTimeout(actionToastTimer);
+      actionToastTimer = null;
+    }
+    currentUndoCallback = null;
+    if (actionToastEl) actionToastEl.classList.add('hidden');
+  }
+
+  function showActionToast({ message, undoLabel = 'เลิกทำ', onUndo = null, duration = 4500 }) {
+    if (!actionToastEl || !actionToastMsgEl) return;
+    if (actionToastTimer) {
+      clearTimeout(actionToastTimer);
+      actionToastTimer = null;
+    }
+
+    actionToastMsgEl.textContent = message || '';
+    currentUndoCallback = typeof onUndo === 'function' ? onUndo : null;
+
+    if (actionToastUndoBtnEl) {
+      actionToastUndoBtnEl.textContent = undoLabel;
+      actionToastUndoBtnEl.classList.toggle('hidden', !currentUndoCallback);
+    }
+
+    if (actionToastTimerWrapEl && actionToastTimerBarEl) {
+      if (currentUndoCallback) {
+        actionToastTimerWrapEl.classList.remove('hidden');
+        actionToastTimerBarEl.style.transition = 'none';
+        actionToastTimerBarEl.style.transform = 'scaleX(1)';
+        void actionToastTimerBarEl.offsetWidth;
+        actionToastTimerBarEl.style.transition = `transform ${duration}ms linear`;
+        actionToastTimerBarEl.style.transform = 'scaleX(0)';
+      } else {
+        actionToastTimerWrapEl.classList.add('hidden');
+      }
+    }
+
+    actionToastEl.classList.remove('hidden');
+    actionToastTimer = setTimeout(() => {
+      hideActionToast();
+    }, duration);
+  }
+
+  window.showActionToast = showActionToast;
+
+  if (actionToastUndoBtnEl) {
+    actionToastUndoBtnEl.addEventListener('click', async () => {
+      const fn = currentUndoCallback;
+      hideActionToast();
+      if (fn) await fn();
+    });
+  }
+
+  if (actionToastCloseBtnEl) {
+    actionToastCloseBtnEl.addEventListener('click', hideActionToast);
+  }
+
+  // Commit any pending soft-deletes if user closes or refreshes tab
+  window.addEventListener('pagehide', () => {
+    for (const [taskId, entry] of pendingDeletes.entries()) {
+      clearTimeout(entry.timerId);
+      pendingDeletes.delete(taskId);
+      if (ApiClient.token) {
+        fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+          method: 'DELETE',
+          keepalive: true,
+          headers: { Authorization: `Bearer ${ApiClient.token}` }
+        }).catch(() => {});
+      }
+    }
+  });
   
   // Theme State
   let currentTheme = localStorage.getItem('todo_theme') || 'light';
@@ -524,12 +618,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const clientId = authManager.googleClientId || window.GOOGLE_CLIENT_ID || '';
     if (!clientId) {
-      alert('ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID');
+      showActionToast({ message: 'ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID', duration: 3500 });
       return;
     }
 
     if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
-      alert('ระบบ Google SDK ยังโหลดไม่เสร็จ กรุณาลองใหม่อีกครั้ง');
+      showActionToast({ message: 'ระบบ Google SDK ยังโหลดไม่เสร็จ กรุณาลองใหม่อีกครั้ง', duration: 3500 });
       return;
     }
 
@@ -642,10 +736,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     popoverSubjectListEl.innerHTML = filteredEntries.map(([name, count]) => {
       const checked = selectedSubjects.has(name);
+      const cIdx = getSubjectColorIndex(name);
       return `
         <label class="popover-subject-item">
           <span class="popover-subject-left">
             <input type="checkbox" class="popover-subject-cb" value="${escapeHtml(name)}" ${checked ? 'checked' : ''}>
+            <span class="subj-dot subj-dot-${cIdx}"></span>
             <span class="popover-subject-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
           </span>
           <span class="subject-pill-count">${count}</span>
@@ -695,8 +791,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (subjectPillsContainerEl) {
       subjectPillsContainerEl.innerHTML = entries.map(([name, count]) => {
         const isActive = selectedSubjects.has(name);
+        const cIdx = getSubjectColorIndex(name);
         return `
           <button type="button" class="subject-pill ${isActive ? 'active' : ''}" data-subject="${escapeHtml(name)}" title="${escapeHtml(name)} (${count} งาน)">
+            <span class="subj-dot subj-dot-${cIdx}"></span>
             <span class="subject-pill-name">${escapeHtml(name)}</span>
             <span class="subject-pill-count">${count}</span>
           </button>
@@ -873,8 +971,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.hasPlayedVictoryToday = false;
         closeResetModal();
         await renderTasks();
+        showActionToast({ message: 'ล้างข้อมูลการบ้านทั้งหมดเรียบร้อยแล้ว', duration: 3200 });
       } catch (err) {
-        alert('เกิดข้อผิดพลาดในการล้างข้อมูล: ' + err.message);
+        showActionToast({ message: 'เกิดข้อผิดพลาดในการล้างข้อมูล: ' + err.message, duration: 4000 });
       } finally {
         confirmResetBtnEl.disabled = false;
         confirmResetBtnEl.textContent = originalText;
@@ -916,13 +1015,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       if (editingId) {
         await ApiClient.updateTask(editingId, taskData);
+        showActionToast({ message: 'บันทึกการแก้ไขงานเรียบร้อยแล้ว', duration: 3000 });
       } else {
         await ApiClient.addTask(taskData);
+        showActionToast({ message: 'เพิ่มงานใหม่เรียบร้อยแล้ว', duration: 3000 });
       }
       closeModal();
       await renderTasks();
     } catch (err) {
-      alert('Error saving task: ' + err.message);
+      showActionToast({ message: 'บันทึกงานไม่สำเร็จ: ' + err.message, duration: 4000 });
     }
   });
 
@@ -986,7 +1087,215 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // --------------------------------------------------------------------------
-  // Tasks Renderer & Calculations
+  // Task Quick-View Detail Modal + Soft Delete / Toggle Undo Helpers
+  // --------------------------------------------------------------------------
+  const taskDetailModalEl = document.getElementById('taskDetailModal');
+  const closeDetailModalBtnEl = document.getElementById('closeDetailModalBtn');
+  const detailBadgesRowEl = document.getElementById('detailBadgesRow');
+  const detailModalTitleEl = document.getElementById('detailModalTitle');
+  const detailDueBannerEl = document.getElementById('detailDueBanner');
+  const detailModalDescEl = document.getElementById('detailModalDesc');
+  const detailClassroomLinkEl = document.getElementById('detailClassroomLink');
+  const detailToggleCompleteBtnEl = document.getElementById('detailToggleCompleteBtn');
+  const detailEditTaskBtnEl = document.getElementById('detailEditTaskBtn');
+  const detailDeleteTaskBtnEl = document.getElementById('detailDeleteTaskBtn');
+  let activeDetailTaskId = null;
+
+  function linkifySafeHtml(rawText) {
+    if (!rawText) return '';
+    const urlRegex = /(https?:\/\/[^\s<>"']+)/g;
+    const parts = rawText.split(urlRegex);
+    return parts.map((part, idx) => {
+      if (idx % 2 === 1) {
+        const match = part.match(/^(.*?)([.,);!?]*)$/);
+        const cleanUrl = match ? match[1] : part;
+        const trailing = match ? match[2] : '';
+        return `<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(cleanUrl)}</a>${escapeHtml(trailing)}`;
+      }
+      return escapeHtml(part);
+    }).join('');
+  }
+
+  function closeTaskDetailModal() {
+    activeDetailTaskId = null;
+    if (taskDetailModalEl) taskDetailModalEl.classList.remove('active');
+  }
+
+  if (closeDetailModalBtnEl) closeDetailModalBtnEl.addEventListener('click', closeTaskDetailModal);
+  if (taskDetailModalEl) {
+    taskDetailModalEl.addEventListener('click', (e) => {
+      if (e.target === taskDetailModalEl) closeTaskDetailModal();
+    });
+  }
+
+  function openTaskDetailModal(task) {
+    if (!task || !taskDetailModalEl) return;
+    activeDetailTaskId = task._id || task.id;
+    const isDone = task.status === 'completed';
+    const hasDue = Boolean(task.dueDate);
+    const dueInfo = getDueDateBadgeInfo(task.dueDate, task.dueTime);
+    const priorityLabel = task.priority === 'high' ? 'สูง' : task.priority === 'medium' ? 'ปานกลาง' : 'ต่ำ';
+    const cIdx = getSubjectColorIndex(task.subject);
+
+    if (detailBadgesRowEl) {
+      detailBadgesRowEl.innerHTML = `
+        <span class="subject-badge full-subject subj-color-${cIdx}">${escapeHtml(task.subject)}</span>
+        <span class="priority-badge ${task.priority}">ความสำคัญ${priorityLabel}</span>
+        ${task.source === 'classroom' ? '<span class="classroom-badge">Classroom</span>' : ''}
+      `;
+    }
+
+    if (detailModalTitleEl) {
+      detailModalTitleEl.textContent = task.title || '';
+    }
+
+    if (detailDueBannerEl) {
+      if (isDone) {
+        detailDueBannerEl.innerHTML = hasDue
+          ? `<span class="due-badge done">✓ เสร็จแล้ว (กำหนดส่งเดิม ${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''})</span>`
+          : `<span class="due-badge done">✓ เสร็จแล้ว</span>`;
+      } else if (!hasDue) {
+        detailDueBannerEl.innerHTML = `<span class="due-badge none">ไม่มีวันกำหนดส่ง</span>`;
+      } else {
+        detailDueBannerEl.innerHTML = `<span class="due-badge ${dueInfo.className}">${dueInfo.text} • ${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''}</span>`;
+      }
+    }
+
+    if (detailModalDescEl) {
+      const desc = (task.detail || '').trim();
+      if (desc) {
+        detailModalDescEl.classList.remove('detail-desc-empty');
+        detailModalDescEl.innerHTML = linkifySafeHtml(desc);
+      } else {
+        detailModalDescEl.classList.add('detail-desc-empty');
+        detailModalDescEl.textContent = 'ไม่มีรายละเอียดเพิ่มเติม';
+      }
+    }
+
+    const safeClassroomUrl =
+      task.classroomUrl && /^https:\/\/classroom\.google\.com\//i.test(task.classroomUrl)
+        ? task.classroomUrl
+        : null;
+
+    if (detailClassroomLinkEl) {
+      if (safeClassroomUrl) {
+        detailClassroomLinkEl.href = safeClassroomUrl;
+        detailClassroomLinkEl.classList.remove('hidden');
+      } else {
+        detailClassroomLinkEl.classList.add('hidden');
+      }
+    }
+
+    if (detailToggleCompleteBtnEl) {
+      detailToggleCompleteBtnEl.textContent = isDone ? 'ย้ายกลับเป็นยังไม่เสร็จ' : '✓ ทำเครื่องหมายว่าเสร็จ';
+    }
+
+    taskDetailModalEl.classList.add('active');
+  }
+
+  async function handleToggleTaskWithUndo(taskId) {
+    try {
+      const updated = await ApiClient.toggleTaskStatus(taskId);
+      if (updated) {
+        const markedDone = updated.status === 'completed';
+        if (markedDone) {
+          window.soundEngine.playTaskComplete();
+          confetti.fire();
+        } else {
+          window.soundEngine.playTaskUncomplete();
+        }
+        await renderTasks();
+
+        // Update detail modal if currently viewing this task
+        if (activeDetailTaskId === taskId) {
+          const fresh = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
+          if (fresh) openTaskDetailModal(fresh);
+        }
+
+        showActionToast({
+          message: markedDone ? 'ทำเครื่องหมายว่าเสร็จแล้ว' : 'ย้ายกลับเป็นงานค้างแล้ว',
+          undoLabel: 'เลิกทำ',
+          duration: 5000,
+          onUndo: async () => {
+            await ApiClient.toggleTaskStatus(taskId);
+            await renderTasks();
+            if (activeDetailTaskId === taskId) {
+              const reverted = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
+              if (reverted) openTaskDetailModal(reverted);
+            }
+          }
+        });
+      }
+    } catch (err) {
+      showActionToast({ message: 'ไม่สามารถเปลี่ยนสถานะงานได้', duration: 3500 });
+    }
+  }
+
+  function handleDeleteTaskWithUndo(taskId) {
+    const idx = lastLoadedTasks.findIndex(t => (t._id || t.id) === taskId);
+    if (idx === -1) return;
+    const removedTask = lastLoadedTasks[idx];
+
+    if (activeDetailTaskId === taskId) {
+      closeTaskDetailModal();
+    }
+
+    // Optimistically remove from UI immediately
+    lastLoadedTasks.splice(idx, 1);
+    renderTasksFromCache();
+
+    const timerId = setTimeout(async () => {
+      pendingDeletes.delete(taskId);
+      try {
+        await ApiClient.deleteTask(taskId);
+      } catch (err) {
+        console.error('Delete failed:', err);
+        lastLoadedTasks.push(removedTask);
+        renderTasksFromCache();
+        showActionToast({ message: 'ลบงานไม่สำเร็จ กรุณาลองใหม่', duration: 3500 });
+      }
+    }, 5000);
+
+    pendingDeletes.set(taskId, { task: removedTask, timerId });
+
+    const shortTitle = (removedTask.title || 'งาน').slice(0, 28);
+    showActionToast({
+      message: `ลบ "${shortTitle}" แล้ว`,
+      undoLabel: 'เลิกทำ',
+      duration: 5000,
+      onUndo: async () => {
+        const pending = pendingDeletes.get(taskId);
+        if (pending) {
+          clearTimeout(pending.timerId);
+          pendingDeletes.delete(taskId);
+          lastLoadedTasks.push(pending.task);
+          renderTasksFromCache();
+          showActionToast({ message: 'กู้คืนงานเรียบร้อยแล้ว', duration: 2500 });
+        }
+      }
+    });
+  }
+
+  if (detailToggleCompleteBtnEl) {
+    detailToggleCompleteBtnEl.addEventListener('click', () => {
+      if (activeDetailTaskId) handleToggleTaskWithUndo(activeDetailTaskId);
+    });
+  }
+  if (detailEditTaskBtnEl) {
+    detailEditTaskBtnEl.addEventListener('click', () => {
+      const target = lastLoadedTasks.find(t => (t._id || t.id) === activeDetailTaskId);
+      closeTaskDetailModal();
+      if (target) openModalForEdit(target);
+    });
+  }
+  if (detailDeleteTaskBtnEl) {
+    detailDeleteTaskBtnEl.addEventListener('click', () => {
+      if (activeDetailTaskId) handleDeleteTaskWithUndo(activeDetailTaskId);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Tasks Renderer & Time-Horizon Grouping
   // --------------------------------------------------------------------------
 
   async function renderTasks() {
@@ -1002,14 +1311,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       console.error('Failed to load tasks', err);
     }
 
-    lastLoadedTasks = allTasks;
+    // Exclude any tasks currently in the 5-second Undo soft-delete grace window
+    lastLoadedTasks = allTasks.filter(t => !pendingDeletes.has(t._id || t.id));
     renderTasksFromCache();
+  }
+
+  function getDaysUntilDue(dateStr, timeStr = '23:59') {
+    if (!dateStr) return null;
+    const target = new Date(`${dateStr}T${timeStr || '23:59'}`);
+    const now = new Date();
+    const targetMidnight = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+    const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.ceil((targetMidnight - nowMidnight) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0 && target < now) return -1;
+    return diffDays;
   }
 
   function renderTasksFromCache() {
     const allTasks = lastLoadedTasks || [];
 
-    // Calculate Summary Stats
+    // Calculate Summary Stats (dynamically scoped when subject filter is active!)
     updateSummaryStats(allTasks);
 
     // Render Subject Filter Bar (below Search Bar)
@@ -1017,13 +1338,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Apply Filter, Subject Tags & Search
     let filtered = allTasks.filter(task => {
-      // Subject Filter
       if (selectedSubjects.size > 0) {
         const subj = (task.subject || 'ทั่วไป/อื่นๆ').trim();
         if (!selectedSubjects.has(subj)) return false;
       }
 
-      // Search
       if (searchQuery) {
         const matchesTitle = task.title.toLowerCase().includes(searchQuery);
         const matchesSubject = task.subject.toLowerCase().includes(searchQuery);
@@ -1031,7 +1350,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!matchesTitle && !matchesSubject && !matchesDetail) return false;
       }
 
-      // Filter Pill
       if (currentFilter === 'pending') return task.status === 'pending';
       if (currentFilter === 'completed') return task.status === 'completed';
       if (currentFilter === 'urgent') return task.status === 'pending' && (task.priority === 'high' || isOverdueOrToday(task.dueDate));
@@ -1039,61 +1357,154 @@ document.addEventListener('DOMContentLoaded', async () => {
       return true;
     });
 
-    // Sort Tasks
     filtered = sortTasks(filtered, currentSort);
 
-    // Render Cards
     if (filtered.length === 0) {
       taskListEl.innerHTML = '';
       emptyStateEl.classList.remove('hidden');
+      return;
+    }
+
+    emptyStateEl.classList.add('hidden');
+
+    // Group tasks cleanly by Time Horizon + Collapsible Completed section
+    const pendingTasks = filtered.filter(t => t.status !== 'completed');
+    const completedTasks = filtered.filter(t => t.status === 'completed');
+
+    let groupsHTML = '';
+
+    if (currentFilter === 'completed') {
+      // User explicitly clicked "เสร็จแล้ว" tab -> show expanded directly
+      groupsHTML = `
+        <div class="task-group">
+          <div class="task-group-header">
+            <span class="task-group-title">✓ งานที่ทำเสร็จแล้ว</span>
+            <span class="task-group-count">${completedTasks.length} งาน</span>
+          </div>
+          <div class="task-group-grid">
+            ${completedTasks.map(t => createTaskCardHTML(t)).join('')}
+          </div>
+        </div>
+      `;
     } else {
-      emptyStateEl.classList.add('hidden');
-      taskListEl.innerHTML = filtered.map(task => createTaskCardHTML(task)).join('');
+      const urgentBucket = [];
+      const weekBucket = [];
+      const laterBucket = [];
 
-      // Attach Event Listeners to Cards
-      taskListEl.querySelectorAll('.task-card').forEach(card => {
-        const taskId = card.dataset.id;
-        const checkbox = card.querySelector('.task-checkbox');
-        const editBtn = card.querySelector('.edit-btn');
-        const deleteBtn = card.querySelector('.delete-btn');
+      for (const t of pendingTasks) {
+        const days = getDaysUntilDue(t.dueDate, t.dueTime);
+        if (days !== null && days <= 0) {
+          urgentBucket.push(t);
+        } else if (days !== null && days <= 7) {
+          weekBucket.push(t);
+        } else {
+          laterBucket.push(t);
+        }
+      }
 
-        checkbox.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          try {
-            const updated = await ApiClient.toggleTaskStatus(taskId);
-            if (updated) {
-              if (updated.status === 'completed') {
-                window.soundEngine.playTaskComplete();
-                confetti.fire();
-              } else {
-                window.soundEngine.playTaskUncomplete();
-              }
-            }
-            await renderTasks();
-          } catch (err) {
-            console.error(err);
-          }
-        });
+      const buildGroupSection = (title, items) => {
+        if (items.length === 0) return '';
+        return `
+          <div class="task-group">
+            <div class="task-group-header">
+              <span class="task-group-title">${title}</span>
+              <span class="task-group-count">${items.length} งาน</span>
+            </div>
+            <div class="task-group-grid">
+              ${items.map(t => createTaskCardHTML(t)).join('')}
+            </div>
+          </div>
+        `;
+      };
 
-        editBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const targetTask = allTasks.find(t => (t._id || t.id) === taskId);
-          if (targetTask) openModalForEdit(targetTask);
-        });
+      groupsHTML += buildGroupSection('🔥 ด่วน • เลยกำหนดและส่งวันนี้', urgentBucket);
+      groupsHTML += buildGroupSection('📅 กำหนดส่งภายใน 7 วันนี้', weekBucket);
+      groupsHTML += buildGroupSection('📌 งานถัดไป & ไม่มีกำหนดส่ง', laterBucket);
 
-        deleteBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          if (confirm('คุณต้องการลบการบ้านชิ้นนี้ใช่หรือไม่?')) {
-            try {
-              await ApiClient.deleteTask(taskId);
-              await renderTasks();
-            } catch (err) {
-              console.error(err);
-            }
-          }
-        });
+      if (pendingTasks.length === 0 && completedTasks.length > 0) {
+        groupsHTML += `
+          <div class="all-clear-banner">
+            <div class="all-clear-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="all-clear-text">
+              <h4>ไม่มีงานค้างอยู่เลย!</h4>
+              <p>คุณเคลียร์งานครบหมดแล้ว สามารถกดดูประวัติงานที่เสร็จแล้วด้านล่างได้</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (completedTasks.length > 0) {
+        const expanded = isCompletedSectionExpanded;
+        groupsHTML += `
+          <div class="task-group task-group-completed">
+            <button type="button" class="completed-collapse-btn" id="toggleCompletedSectionBtn" aria-expanded="${expanded}">
+              <span class="completed-collapse-left">
+                <span>✓ งานที่ทำเสร็จแล้ว</span>
+                <span class="task-group-count">${completedTasks.length} งาน</span>
+              </span>
+              <span class="completed-collapse-chevron">
+                <span>${expanded ? 'ซ่อนรายการ' : 'คลิกเพื่อดู'}</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </button>
+            <div class="task-group-grid ${expanded ? '' : 'hidden'}" id="completedTasksGrid">
+              ${completedTasks.map(t => createTaskCardHTML(t)).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    taskListEl.innerHTML = groupsHTML;
+
+    // Bind collapsible completed section toggle
+    const collapseBtn = document.getElementById('toggleCompletedSectionBtn');
+    const completedGrid = document.getElementById('completedTasksGrid');
+    if (collapseBtn && completedGrid) {
+      collapseBtn.addEventListener('click', () => {
+        isCompletedSectionExpanded = !isCompletedSectionExpanded;
+        collapseBtn.setAttribute('aria-expanded', String(isCompletedSectionExpanded));
+        completedGrid.classList.toggle('hidden', !isCompletedSectionExpanded);
+        const labelSpan = collapseBtn.querySelector('.completed-collapse-chevron span');
+        if (labelSpan) labelSpan.textContent = isCompletedSectionExpanded ? 'ซ่อนรายการ' : 'คลิกเพื่อดู';
       });
     }
+
+    // Attach Event Listeners to Cards
+    taskListEl.querySelectorAll('.task-card').forEach(card => {
+      const taskId = card.dataset.id;
+      const checkbox = card.querySelector('.task-checkbox');
+      const editBtn = card.querySelector('.edit-btn');
+      const deleteBtn = card.querySelector('.delete-btn');
+      const classroomLink = card.querySelector('.classroom-link-btn');
+
+      if (classroomLink) {
+        classroomLink.addEventListener('click', (e) => e.stopPropagation());
+      }
+
+      card.addEventListener('click', () => {
+        const targetTask = allTasks.find(t => (t._id || t.id) === taskId);
+        if (targetTask) openTaskDetailModal(targetTask);
+      });
+
+      checkbox.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleToggleTaskWithUndo(taskId);
+      });
+
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetTask = allTasks.find(t => (t._id || t.id) === taskId);
+        if (targetTask) openModalForEdit(targetTask);
+      });
+
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleDeleteTaskWithUndo(taskId);
+      });
+    });
   }
 
   function sortTasks(tasks, mode) {
@@ -1145,10 +1556,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function updateSummaryStats(tasks) {
-    const total = tasks.length;
-    const completed = tasks.filter(t => t.status === 'completed').length;
-    const pending = total - completed;
-    const urgent = tasks.filter(t => t.status === 'pending' && (t.priority === 'high' || isOverdueOrToday(t.dueDate))).length;
+    // Sidebar category pill counts always reflect the subject scope
+    const scopedTasks = selectedSubjects.size > 0
+      ? tasks.filter(t => selectedSubjects.has((t.subject || 'ทั่วไป/อื่นๆ').trim()))
+      : tasks;
+
+    const total = scopedTasks.length;
+    const completed = scopedTasks.filter(t => t.status === 'completed').length;
+    const pendingTasks = scopedTasks.filter(t => t.status !== 'completed');
+    const pending = pendingTasks.length;
+    const urgent = pendingTasks.filter(t => t.priority === 'high' || isOverdueOrToday(t.dueDate)).length;
+
+    let overdueOrTodayCount = 0;
+    let weekCount = 0;
+    for (const t of pendingTasks) {
+      const d = getDaysUntilDue(t.dueDate, t.dueTime);
+      if (d !== null && d <= 0) overdueOrTodayCount++;
+      else if (d !== null && d <= 7) weekCount++;
+    }
 
     countAllEl.textContent = total;
     countPendingEl.textContent = pending;
@@ -1156,21 +1581,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     countCompletedEl.textContent = completed;
 
     document.querySelectorAll('.js-open-reset-modal').forEach(btn => {
-      btn.disabled = total === 0;
+      btn.disabled = tasks.length === 0;
     });
 
+    const scopeLabelEl = document.getElementById('progressScopeLabel');
+    if (scopeLabelEl) {
+      if (selectedSubjects.size === 1) {
+        const onlySubj = Array.from(selectedSubjects)[0];
+        scopeLabelEl.textContent = `วิชา: ${onlySubj}`;
+        scopeLabelEl.title = onlySubj;
+      } else if (selectedSubjects.size > 1) {
+        scopeLabelEl.textContent = `กำลังกรอง ${selectedSubjects.size} วิชา`;
+        scopeLabelEl.title = '';
+      } else {
+        scopeLabelEl.textContent = 'สรุปงานทั้งหมด';
+        scopeLabelEl.title = '';
+      }
+    }
+
     const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-    progressStatusTextEl.textContent = `เสร็จแล้ว ${completed} จาก ${total} งาน`;
+    if (total === 0) {
+      progressStatusTextEl.textContent = 'ยังไม่มีรายการงาน';
+    } else if (pending === 0) {
+      progressStatusTextEl.textContent = 'เคลียร์งานครบหมดแล้ว!';
+    } else {
+      progressStatusTextEl.textContent = `เหลืองานค้าง ${pending} งาน`;
+    }
     progressPercentEl.textContent = `${percent}%`;
     progressBarFillEl.style.width = `${percent}%`;
 
+    const statOverdueEl = document.getElementById('statOverdueCount');
+    const statWeekEl = document.getElementById('statWeekCount');
+    const statDoneEl = document.getElementById('statDoneCount');
+    const overdueChipEl = document.getElementById('miniStatOverdueChip');
+
+    if (statOverdueEl) statOverdueEl.textContent = overdueOrTodayCount;
+    if (statWeekEl) statWeekEl.textContent = weekCount;
+    if (statDoneEl) statDoneEl.textContent = completed;
+    if (overdueChipEl) overdueChipEl.classList.toggle('has-overdue', overdueOrTodayCount > 0);
+
     // Play Victory Fanfare if 100% completed!
-    if (total > 0 && completed === total && !window.hasPlayedVictoryToday) {
+    if (tasks.length > 0 && tasks.every(t => t.status === 'completed') && !window.hasPlayedVictoryToday) {
       window.hasPlayedVictoryToday = true;
       setTimeout(() => {
         window.soundEngine.playAllCompletedFanfare();
       }, 200);
-    } else if (completed < total) {
+    } else if (tasks.some(t => t.status !== 'completed')) {
       window.hasPlayedVictoryToday = false;
     }
   }
@@ -1206,6 +1662,8 @@ document.addEventListener('DOMContentLoaded', async () => {
          </a>`
       : '';
 
+    const cIdx = getSubjectColorIndex(task.subject);
+
     return `
       <div class="task-card priority-${task.priority} ${isDone ? 'completed' : ''}" data-id="${task._id || task.id}">
         <div class="task-header">
@@ -1214,7 +1672,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           </button>
           <div class="task-content">
             <div class="task-meta-top">
-              <span class="subject-badge">${escapeHtml(task.subject)}</span>
+              <span class="subject-badge subj-color-${cIdx}" title="${escapeHtml(task.subject)}">${escapeHtml(task.subject)}</span>
               <span class="priority-badge ${task.priority}">ความสำคัญ${priorityLabel}</span>
               ${task.source === 'classroom' ? '<span class="classroom-badge">Classroom</span>' : ''}
             </div>
@@ -1289,7 +1747,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function escapeHtml(str) {
     if (!str) return '';
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 });
 

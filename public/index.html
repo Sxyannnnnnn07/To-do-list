@@ -28,7 +28,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261205_v3">
+  <link rel="stylesheet" href="css/style.css?v=20261206_ux">
 </head>
 <body>
 
@@ -248,14 +248,28 @@
 
           <div class="progress-card">
             <div class="progress-info">
-              <div>
-                <span class="progress-label">ความคืบหน้าการบ้านวันนี้</span>
-                <h2 class="progress-status" id="progressStatusText">เสร็จแล้ว 0 จาก 0 งาน</h2>
+              <div class="progress-info-left">
+                <span class="progress-label" id="progressScopeLabel">สรุปงานทั้งหมด</span>
+                <h2 class="progress-status" id="progressStatusText">เหลืองานค้าง 0 งาน</h2>
               </div>
               <div class="progress-percentage" id="progressPercent">0%</div>
             </div>
             <div class="progress-bar-bg">
               <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+            </div>
+            <div class="progress-mini-stats">
+              <span class="mini-stat-chip" id="miniStatOverdueChip">
+                <span class="mini-dot dot-overdue"></span>
+                เลยกำหนด <strong id="statOverdueCount">0</strong>
+              </span>
+              <span class="mini-stat-chip">
+                <span class="mini-dot dot-week"></span>
+                สัปดาห์นี้ <strong id="statWeekCount">0</strong>
+              </span>
+              <span class="mini-stat-chip">
+                <span class="mini-dot dot-done"></span>
+                เสร็จแล้ว <strong id="statDoneCount">0</strong>
+              </span>
             </div>
           </div>
         </section>
@@ -826,14 +840,60 @@
     </div>
   </div>
 
+  <!-- Modal 6: Task Detail Quick-View Modal -->
+  <div class="modal-overlay" id="taskDetailModal" tabindex="-1">
+    <div class="modal-content mobile-sheet modal-task-detail">
+      <div class="modal-header detail-modal-header">
+        <div class="detail-badges-row" id="detailBadgesRow"></div>
+        <button type="button" class="close-btn" id="closeDetailModalBtn" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body detail-modal-body">
+        <h3 class="detail-task-title" id="detailModalTitle">ชื่องาน</h3>
+        <div class="detail-due-row" id="detailDueBanner"></div>
+
+        <div class="detail-desc-box" id="detailDescBox">
+          <div class="detail-desc-label">รายละเอียด / คำสั่งงาน</div>
+          <div class="detail-desc-content" id="detailModalDesc"></div>
+        </div>
+
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-classroom-cta hidden" id="detailClassroomLink">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>เปิดไปส่งงานใน Google Classroom</span>
+        </a>
+
+        <div class="detail-modal-footer">
+          <button type="button" class="btn btn-primary detail-complete-btn" id="detailToggleCompleteBtn">ทำเครื่องหมายว่าเสร็จ</button>
+          <div class="detail-secondary-actions">
+            <button type="button" class="btn btn-secondary" id="detailEditTaskBtn">แก้ไข</button>
+            <button type="button" class="btn btn-outline-danger" id="detailDeleteTaskBtn">ลบงาน</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimalist Action Toast (Notifications + 5s Undo) -->
+  <div class="action-toast hidden" id="actionToast" role="status" aria-live="polite">
+    <div class="action-toast-inner">
+      <span class="action-toast-msg" id="actionToastMsg">ดำเนินการแล้ว</span>
+      <div class="action-toast-btns">
+        <button type="button" class="action-toast-undo hidden" id="actionToastUndoBtn">เลิกทำ</button>
+        <button type="button" class="action-toast-close" id="actionToastCloseBtn" aria-label="ปิด">✕</button>
+      </div>
+    </div>
+    <div class="action-toast-timer-bg hidden" id="actionToastTimerWrap">
+      <div class="action-toast-timer-bar" id="actionToastTimerBar"></div>
+    </div>
+  </div>
+
   <!-- Confetti Canvas -->
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261205_v3"></script>
-  <script src="js/auth.js?v=20261205_v3"></script>
-  <script src="js/sound.js?v=20261205_v3"></script>
-  <script src="js/confetti.js?v=20261205_v3"></script>
-  <script src="js/app.js?v=20261205_v3"></script>
+  <script src="js/api.js?v=20261206_ux"></script>
+  <script src="js/auth.js?v=20261206_ux"></script>
+  <script src="js/sound.js?v=20261206_ux"></script>
+  <script src="js/confetti.js?v=20261206_ux"></script>
+  <script src="js/app.js?v=20261206_ux"></script>
 </body>
 </html>

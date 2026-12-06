@@ -14,6 +14,14 @@ class AuthManager {
     this.initGoogleAuth();
   }
 
+  notify(message, duration = 3500) {
+    if (typeof window.showActionToast === 'function') {
+      window.showActionToast({ message, duration });
+    } else {
+      alert(message);
+    }
+  }
+
   initElements() {
     this.userProfileBtn = document.getElementById('userProfileBtn');
     this.openAuthBtn = document.getElementById('openAuthBtn');
@@ -124,7 +132,7 @@ class AuthManager {
           if (this.onUserChanged) this.onUserChanged(newUser);
           this.checkAuthState();
         } catch (err) {
-          alert('สมัครสมาชิกไม่สำเร็จ: ' + err.message);
+          this.notify('สมัครสมาชิกไม่สำเร็จ: ' + err.message, 4000);
         }
       });
     }
@@ -145,7 +153,7 @@ class AuthManager {
           this.checkAuthState();
           if (this.onUserChanged) this.onUserChanged(loginData.user);
         } catch (err) {
-          alert('สมัครสมาชิกไม่สำเร็จ: ' + err.message);
+          this.notify('สมัครสมาชิกไม่สำเร็จ: ' + err.message, 4000);
         }
       });
     }
@@ -199,7 +207,7 @@ class AuthManager {
           this.checkAuthState();
           if (this.onUserChanged) this.onUserChanged(loginData.user);
         } catch (err) {
-          alert('เข้าสู่ระบบไม่สำเร็จ: ' + (err.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
+          this.notify('เข้าสู่ระบบไม่สำเร็จ: ' + (err.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'), 4000);
         }
       });
     }
@@ -258,7 +266,7 @@ class AuthManager {
             if (this.onUserChanged) this.onUserChanged(updated);
             document.getElementById('profileName').textContent = updated.displayName;
           } catch (err) {
-            alert('ไม่สามารถแก้ไขชื่อแสดงผลได้: ' + err.message);
+            this.notify('ไม่สามารถแก้ไขชื่อแสดงผลได้: ' + err.message, 4000);
           }
         }
       };
@@ -377,7 +385,7 @@ class AuthManager {
         e.preventDefault();
         const inputEmail = document.getElementById('profileEmailInput').value.trim();
         if (!inputEmail) {
-          alert('กรุณากรอกอีเมลที่ต้องการผูก');
+          this.notify('กรุณากรอกอีเมลที่ต้องการผูก');
           return;
         }
 
@@ -388,9 +396,9 @@ class AuthManager {
           if (emailBindingStatus) {
             emailBindingStatus.innerHTML = `<span style="color: #10b981; font-weight: 600;">✓ ผูกอีเมลเรียบร้อย: ${this.escapeHtml(updated.email)}</span>`;
           }
-          alert(`ผูกอีเมล (${updated.email}) กับบัญชีเดิมเรียบร้อยแล้ว!\nคราวหน้าสามารถกดล้อคอินด้วย Google ได้เลยครับ`);
+          this.notify(`ผูกอีเมล ${updated.email} เรียบร้อยแล้ว`, 3500);
         } catch (err) {
-          alert('ผูกอีเมลไม่สำเร็จ: ' + err.message);
+          this.notify('ผูกอีเมลไม่สำเร็จ: ' + err.message, 4000);
         }
       };
     }
@@ -417,7 +425,7 @@ class AuthManager {
             avatarEl.innerHTML = `<img src="${updatedUser.avatar}" alt="${this.escapeHtml(updatedUser.displayName)}">`;
             profileAvatarDrawer.classList.add('hidden');
           } catch (err) {
-            alert('ไม่สามารถเปลี่ยนรูปโปรไฟล์ได้: ' + err.message);
+            this.notify('ไม่สามารถเปลี่ยนรูปโปรไฟล์ได้: ' + err.message, 4000);
           }
         };
       });
@@ -466,7 +474,7 @@ class AuthManager {
               avatarEl.innerHTML = `<img src="${updatedUser.avatar}" alt="${this.escapeHtml(updatedUser.displayName)}">`;
               profileAvatarDrawer.classList.add('hidden');
             } catch (err) {
-              alert('ไม่สามารถอัปโหลดรูปได้: ' + err.message);
+              this.notify('ไม่สามารถอัปโหลดรูปได้: ' + err.message, 4000);
             }
           };
           img.src = evt.target.result;
@@ -489,11 +497,12 @@ class AuthManager {
           try {
             await ApiClient.deleteAccount();
             profileModal.classList.remove('active');
-            alert('ลบบัญชีเรียบร้อยแล้ว');
+            this.notify('ลบบัญชีเรียบร้อยแล้ว');
             
             // Auto switch to remaining available user or reload
             const users = await ApiClient.getUsers();
             if (users.length > 0) {
+              const autoUser = users[0];
               const pwd = ApiClient.getSavedPassword(autoUser.username);
               try {
                 const loginData = await ApiClient.login(autoUser.username, pwd);
@@ -506,7 +515,7 @@ class AuthManager {
               location.reload();
             }
           } catch (err) {
-            alert('เกิดข้อผิดพลาดในการลบบัญชี: ' + err.message);
+            this.notify('เกิดข้อผิดพลาดในการลบบัญชี: ' + err.message, 4000);
           }
         }
       };
@@ -557,7 +566,7 @@ class AuthManager {
             this.checkAuthState();
             if (this.onUserChanged) this.onUserChanged(loginData.user);
           } catch (err) {
-            alert('เข้าสู่ระบบไม่สำเร็จ: ' + (err.message || 'รหัสผ่านไม่ถูกต้อง'));
+            this.notify('เข้าสู่ระบบไม่สำเร็จ: ' + (err.message || 'รหัสผ่านไม่ถูกต้อง'), 4000);
           }
         }
       });
@@ -611,7 +620,7 @@ class AuthManager {
             this.closeModal();
             if (this.onUserChanged) this.onUserChanged(loginData.user);
           } catch (err) {
-            alert('สลับบัญชีไม่สำเร็จ: ' + (err.message || 'รหัสผ่านไม่ถูกต้อง'));
+            this.notify('สลับบัญชีไม่สำเร็จ: ' + (err.message || 'รหัสผ่านไม่ถูกต้อง'), 4000);
           }
         }
       });
@@ -648,9 +657,9 @@ class AuthManager {
                 this.closeModal();
                 this.checkAuthState();
                 if (this.onUserChanged) this.onUserChanged(loginData.user);
-                alert(`เข้าสู่ระบบด้วย Google สำเร็จ!\nยินดีต้อนรับ ${loginData.user.displayName}`);
+                this.notify(`ยินดีต้อนรับ ${loginData.user.displayName}`);
               } catch (err) {
-                alert('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + err.message);
+                this.notify('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + err.message, 4000);
               }
             }
           }
@@ -703,16 +712,16 @@ class AuthManager {
               this.closeModal();
               this.checkAuthState();
               if (this.onUserChanged) this.onUserChanged(loginData.user);
-              alert(`เข้าสู่ระบบด้วย Google สำเร็จ!\nยินดีต้อนรับ ${loginData.user.displayName}`);
+              this.notify(`ยินดีต้อนรับ ${loginData.user.displayName}`);
             } catch (err) {
-              alert('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + err.message);
+              this.notify('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + err.message, 4000);
             }
           }
         }
       });
       client.requestAccessToken();
     } else {
-      alert('ระบบ Google SDK ยังโหลดไม่เสร็จสิ้น กรุณาลองใหม่อีกครั้ง');
+      this.notify('ระบบ Google SDK ยังโหลดไม่เสร็จ กรุณาลองใหม่อีกครั้ง');
     }
   }
 

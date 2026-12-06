@@ -715,7 +715,7 @@ body {
 }
 
 .filter-pills {
-  order: 3;
+  order: 4;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -783,7 +783,7 @@ body {
 
 /* Sort & Reset Controls */
 .sort-bar {
-  order: 4;
+  order: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -958,31 +958,149 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   Task List & Minimalist Task Cards
+   Task List, Time-Horizon Groups & Clamped Minimalist Task Cards
    -------------------------------------------------------------------------- */
 .task-list-section {
-  order: 5;
+  order: 6;
 }
 
 .task-list {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+.task-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px;
+}
+
+.task-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.task-group-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card-subtle);
+  color: var(--text-secondary);
+}
+
+.task-group-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.completed-collapse-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-solid);
+  color: var(--text-secondary);
+  font-family: var(--font-main);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.completed-collapse-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-card-subtle);
+}
+
+.completed-collapse-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.completed-collapse-chevron {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.completed-collapse-chevron svg {
+  transition: transform 0.2s ease;
+}
+
+.completed-collapse-btn[aria-expanded="true"] .completed-collapse-chevron svg {
+  transform: rotate(180deg);
+}
+
+.all-clear-banner {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card-solid);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: var(--text-primary);
+}
+
+.all-clear-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--due-done-bg);
+  color: var(--due-done-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.all-clear-text h4 {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.all-clear-text p {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 .task-card {
   background: var(--bg-card-solid);
   border-radius: var(--radius-md);
-  padding: 16px 18px;
+  padding: 15px 16px;
   border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--color-brand);
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   height: 100%;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .task-card.priority-high { border-left-color: #EF4444; }
@@ -1065,12 +1183,23 @@ body {
 }
 
 .subject-badge {
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 6px;
   background: var(--color-brand-light);
   color: var(--color-brand);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.subject-badge.full-subject {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .priority-badge {
@@ -1096,18 +1225,25 @@ body {
 }
 
 .task-title {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 600;
   color: var(--text-primary);
   word-break: break-word;
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .task-detail {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  white-space: pre-line;
-  line-height: 1.5;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .task-footer {
@@ -2134,16 +2270,16 @@ body {
   }
 
   .filter-pills {
-    order: 3;
+    order: 4;
     flex-wrap: wrap;
     overflow: visible;
   }
 
   .task-list-section {
-    order: 4;
+    order: 5;
   }
 
-  .task-list {
+  .task-group-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
@@ -2236,7 +2372,7 @@ body {
     display: none;
   }
 
-  .task-list {
+  .task-group-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
@@ -2254,7 +2390,7 @@ body {
     gap: 32px;
   }
 
-  .task-list {
+  .task-group-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
   }
@@ -2264,7 +2400,7 @@ body {
    Subject Filter & Multi-Tag Bar (Below Search Bar)
    ========================================================================== */
 .subject-filter-section {
-  order: 4;
+  order: 3;
   width: 100%;
   min-width: 0;
 }
@@ -2866,4 +3002,365 @@ body {
 
 .sync-progress-toast.is-error .sync-toast-bar-fill {
   background: var(--color-danger);
+}
+
+/* ==========================================================================
+   Action-Focused Progress Card Mini Breakdown
+   ========================================================================== */
+.progress-info-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.progress-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-mini-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.mini-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.mini-stat-chip strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.mini-stat-chip.has-overdue {
+  background: var(--due-overdue-bg);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: var(--due-overdue-text);
+}
+
+.mini-stat-chip.has-overdue strong {
+  color: var(--due-overdue-text);
+}
+
+.mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-overdue { background: #EF4444; }
+.dot-week { background: #F59E0B; }
+.dot-done { background: #10B981; }
+
+/* ==========================================================================
+   Minimalist Pastel Subject Palettes (Light & Dark Mode)
+   ========================================================================== */
+.subj-color-0 { background: #EEF2FF; color: #4338CA; }
+.subj-color-1 { background: #ECFDF5; color: #047857; }
+.subj-color-2 { background: #F0F9FF; color: #0369A1; }
+.subj-color-3 { background: #F5F3FF; color: #6D28D9; }
+.subj-color-4 { background: #FFFBEB; color: #B45309; }
+.subj-color-5 { background: #FFF1F2; color: #BE123C; }
+.subj-color-6 { background: #ECFEFF; color: #0E7490; }
+.subj-color-7 { background: #FDF4FF; color: #A21CAF; }
+
+[data-theme="dark"] .subj-color-0 { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; }
+[data-theme="dark"] .subj-color-1 { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+[data-theme="dark"] .subj-color-2 { background: rgba(14, 165, 233, 0.18); color: #7DD3FC; }
+[data-theme="dark"] .subj-color-3 { background: rgba(139, 92, 246, 0.18); color: #C4B5FD; }
+[data-theme="dark"] .subj-color-4 { background: rgba(245, 158, 11, 0.18); color: #FCD34D; }
+[data-theme="dark"] .subj-color-5 { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; }
+[data-theme="dark"] .subj-color-6 { background: rgba(6, 182, 212, 0.18); color: #67E8F9; }
+[data-theme="dark"] .subj-color-7 { background: rgba(217, 70, 239, 0.18); color: #F0ABFC; }
+
+.subj-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.subj-dot-0 { background: #6366F1; }
+.subj-dot-1 { background: #10B981; }
+.subj-dot-2 { background: #0EA5E9; }
+.subj-dot-3 { background: #8B5CF6; }
+.subj-dot-4 { background: #F59E0B; }
+.subj-dot-5 { background: #F43F5E; }
+.subj-dot-6 { background: #06B6D4; }
+.subj-dot-7 { background: #D946EF; }
+
+.subject-pill.active .subj-dot {
+  background: #FFFFFF;
+}
+
+/* ==========================================================================
+   Task Detail Quick-View Modal
+   ========================================================================== */
+.modal-content.modal-task-detail {
+  max-width: 540px;
+}
+
+.detail-modal-header {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.detail-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.detail-modal-body {
+  gap: 14px;
+}
+
+.detail-task-title {
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.detail-due-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.detail-desc-box {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.detail-desc-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.detail-desc-content {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  line-height: 1.65;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.detail-desc-content a {
+  color: var(--color-brand);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.detail-desc-content a:hover {
+  color: var(--color-brand-hover);
+}
+
+.detail-desc-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.btn-classroom-cta {
+  width: 100%;
+  background: var(--due-done-bg);
+  color: var(--due-done-text);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  text-decoration: none;
+  padding: 11px 16px;
+  font-weight: 600;
+}
+
+.btn-classroom-cta:hover {
+  border-color: var(--color-success);
+  filter: brightness(0.97);
+}
+
+.detail-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.detail-complete-btn {
+  flex: 1;
+  min-width: 165px;
+}
+
+.detail-secondary-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Minimalist Action Toast with 5-Second Undo
+   ========================================================================== */
+.action-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 420px;
+  background: #0F172A;
+  color: #F8FAFC;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 1600;
+  overflow: hidden;
+  animation: toastSlideUp 0.22s ease-out;
+}
+
+[data-theme="dark"] .action-toast {
+  background: #1E293B;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.action-toast-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+}
+
+.action-toast-msg {
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+  flex: 1;
+  min-width: 0;
+}
+
+.action-toast-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.action-toast-undo {
+  border: none;
+  background: rgba(99, 102, 241, 0.25);
+  color: #A5B4FC;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.action-toast-undo:hover {
+  background: rgba(99, 102, 241, 0.4);
+  color: #FFFFFF;
+}
+
+.action-toast-close {
+  border: none;
+  background: transparent;
+  color: #94A3B8;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-toast-close:hover {
+  color: #FFFFFF;
+}
+
+.action-toast-timer-bg {
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.action-toast-timer-bar {
+  height: 100%;
+  width: 100%;
+  background: #818CF8;
+  transform-origin: left center;
+}
+
+/* ==========================================================================
+   Compact Mobile Above-the-Fold Polish (< 768px)
+   ========================================================================== */
+@media (max-width: 767px) {
+  .mobile-brand-header {
+    display: none;
+  }
+
+  .app-workspace {
+    padding: 12px 12px 88px 12px;
+    gap: 10px;
+  }
+
+  .progress-card {
+    padding: 13px 15px;
+    gap: 8px;
+  }
+
+  .progress-status {
+    font-size: 0.96rem;
+  }
+
+  .progress-percentage {
+    font-size: 1.35rem;
+  }
+
+  .progress-bar-bg {
+    height: 6px;
+  }
+
+  .search-box input {
+    height: 38px;
+    font-size: 0.84rem;
+  }
+
+  .pill {
+    padding: 6px 11px;
+    font-size: 0.8rem;
+  }
+
+  .sort-bar select {
+    height: 34px;
+    font-size: 0.78rem;
+  }
+
+  .action-toast {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
 }
