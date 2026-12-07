@@ -28,7 +28,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261206_ux">
+  <link rel="stylesheet" href="css/style.css?v=20261207_ux2">
 </head>
 <body>
 
@@ -207,7 +207,9 @@
           </div>
         </div>
         <div class="user-profile-btn" id="userProfileBtn" title="จัดการบัญชีผู้ใช้">
-          <div class="avatar-icon" id="userAvatar">✏️</div>
+          <div class="avatar-icon" id="userAvatar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
           <div class="user-meta">
             <span class="user-greeting">สวัสดี,</span>
             <span class="user-name" id="userNameDisplay">ผู้ใช้งาน</span>
@@ -333,7 +335,9 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </span>
             <input type="text" id="searchInput" placeholder="ค้นหาชื่องาน หรือรายวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
-            <button class="clear-search" id="clearSearchBtn" hidden>✕</button>
+            <button type="button" class="clear-search" id="clearSearchBtn" aria-label="ล้างคำค้นหา" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
           </div>
 
           <!-- Sorting Select & Mobile Reset -->
@@ -360,38 +364,30 @@
           </div>
         </section>
 
-        <!-- Subject Filter & Multi-Tag Bar (Directly below Search Bar) -->
+        <!-- Subject Filter & Active Selected Tabs Bar (Directly below Search Bar) -->
         <section class="subject-filter-section" id="subjectFilterSection">
           <div class="subject-filter-row">
-            <button type="button" class="subject-pill active" id="subjectAllTab" data-subject="__all__">
-              <span>ทุกวิชา</span>
-              <span class="subject-pill-count" id="subjectAllCount">0</span>
-            </button>
-
             <div class="subject-tag-picker-wrap">
-              <button type="button" class="subject-tag-trigger" id="subjectTagTriggerBtn" aria-expanded="false" title="เลือกแท็กดูเฉพาะบางวิชา">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              <button type="button" class="subject-tag-trigger" id="subjectTagTriggerBtn" aria-expanded="false" title="เลือกวิชาที่ต้องการกรอง">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
                 <span id="subjectTagTriggerText">เลือกวิชา</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="trigger-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
 
-              <!-- Multi-Subject Tag Popover -->
+              <!-- Single-Click Subject Picker Popover (Auto-closes on pick) -->
               <div class="subject-tag-popover hidden" id="subjectTagPopover">
                 <div class="popover-search-wrap">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                   <input type="text" id="subjectPopoverSearch" placeholder="ค้นหาชื่อวิชา..." autocomplete="off">
                 </div>
                 <div class="popover-subject-list" id="popoverSubjectList">
-                  <!-- Dynamic subject checkboxes -->
-                </div>
-                <div class="popover-footer">
-                  <button type="button" class="popover-clear-btn" id="clearSubjectTagsBtn">ล้างที่เลือก</button>
-                  <button type="button" class="popover-done-btn" id="closeSubjectPopoverBtn">เสร็จสิ้น</button>
+                  <!-- Dynamic clickable subject options -->
                 </div>
               </div>
             </div>
 
-            <div class="subject-pills-scroll" id="subjectPillsContainer">
-              <!-- Dynamic individual subject pills with counts -->
+            <div class="selected-subject-tabs" id="selectedSubjectTabs">
+              <!-- Dynamic selected subject tabs appear right next to เลือกวิชา -->
             </div>
           </div>
         </section>
@@ -422,35 +418,50 @@
     </button>
   </div>
 
-  <!-- Modal 1: Add / Edit Task Modal -->
+  <!-- Modal 1: Add / Edit Task Modal (Fits completely in 1 view without scrolling) -->
   <div class="modal-overlay" id="taskModal" tabindex="-1">
-    <div class="modal-content mobile-sheet">
+    <div class="modal-content mobile-sheet modal-task-form">
       <div class="modal-header">
-        <h3 id="modalTitle">เพิ่มงานการบ้านใหม่</h3>
-        <button class="close-btn" id="closeTaskModalBtn">✕</button>
+        <div class="modal-title-group">
+          <span class="modal-title-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </span>
+          <h3 id="modalTitle">เพิ่มงานการบ้านใหม่</h3>
+        </div>
+        <button type="button" class="close-btn" id="closeTaskModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <form id="taskForm" class="modal-body" autocomplete="off">
+      <form id="taskForm" class="modal-body modal-form-compact" autocomplete="off">
         <input type="hidden" id="taskId">
 
         <div class="form-group">
           <label for="taskSubject">วิชา <span class="req">*</span></label>
           <div class="subject-select-wrapper">
+            <span class="select-leading-icon" id="taskSubjectIcon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
             <select id="taskSubject" required>
               <option value="">-- เลือกรายวิชา --</option>
-              <option value="คณิตศาสตร์">📐 คณิตศาสตร์</option>
-              <option value="วิทยาศาสตร์">🔬 วิทยาศาสตร์</option>
-              <option value="ภาษาอังกฤษ">🔤 ภาษาอังกฤษ</option>
-              <option value="ภาษาไทย">📖 ภาษาไทย</option>
-              <option value="สังคมศึกษา">🌍 สังคมศึกษา</option>
-              <option value="คอมพิวเตอร์">💻 คอมพิวเตอร์ / IT</option>
-              <option value="ศิลปะ/ดนตรี">🎨 ศิลปะ / ดนตรี</option>
-              <option value="ทั่วไป/อื่นๆ">📝 ทั่วไป / อื่นๆ</option>
+              <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+              <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+              <option value="ภาษาอังกฤษ">ภาษาอังกฤษ</option>
+              <option value="ภาษาไทย">ภาษาไทย</option>
+              <option value="สังคมศึกษา">สังคมศึกษา</option>
+              <option value="คอมพิวเตอร์">คอมพิวเตอร์ / IT</option>
+              <option value="ศิลปะ/ดนตรี">ศิลปะ / ดนตรี</option>
+              <option value="ทั่วไป/อื่นๆ">ทั่วไป / อื่นๆ (พิมพ์ชื่อวิชาเอง)</option>
             </select>
+            <span class="select-trailing-chevron">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
           </div>
           <!-- Custom subject input shown when "อื่นๆ" is selected -->
           <div class="custom-subject-wrapper" id="customSubjectWrapper" style="display:none;">
             <div class="custom-subject-input-row">
-              <span class="custom-subject-emoji">✏️</span>
+              <span class="custom-subject-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </span>
               <input
                 type="text"
                 id="customSubjectInput"
@@ -472,7 +483,7 @@
 
         <div class="form-group">
           <label for="taskDetail">รายละเอียดเพิ่มเติม (ถ้ามี)</label>
-          <textarea id="taskDetail" rows="3" placeholder="เช่น อุปกรณ์ที่ต้องเตรียม, รายละเอียดกลุ่ม, ลิงก์ส่งงาน..." autocomplete="off"></textarea>
+          <textarea id="taskDetail" rows="2" placeholder="เช่น อุปกรณ์ที่ต้องเตรียม, รายละเอียดกลุ่ม, ลิงก์ส่งงาน..." autocomplete="off"></textarea>
         </div>
 
         <div class="form-row">
@@ -491,15 +502,24 @@
           <div class="priority-options">
             <label class="priority-radio priority-high">
               <input type="radio" name="taskPriority" value="high" required>
-              <span>🔥 สูง</span>
+              <span class="priority-radio-inner">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span>สูง</span>
+              </span>
             </label>
             <label class="priority-radio priority-medium">
               <input type="radio" name="taskPriority" value="medium" checked>
-              <span>⚡ ปานกลาง</span>
+              <span class="priority-radio-inner">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>ปานกลาง</span>
+              </span>
             </label>
             <label class="priority-radio priority-low">
               <input type="radio" name="taskPriority" value="low">
-              <span>🍃 ต่ำ</span>
+              <span class="priority-radio-inner">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                <span>ต่ำ</span>
+              </span>
             </label>
           </div>
         </div>
@@ -514,10 +534,17 @@
 
   <!-- Modal 2: Multi-User Auth Modal (Login / Register / Switch) -->
   <div class="modal-overlay" id="authModal" tabindex="-1">
-    <div class="modal-content mobile-sheet">
+    <div class="modal-content mobile-sheet modal-auth">
       <div class="modal-header">
-        <h3 id="authModalTitle">ระบบสมาชิก & สลับผู้ใช้</h3>
-        <button class="close-btn" id="closeAuthModalBtn">✕</button>
+        <div class="modal-title-group">
+          <span class="modal-title-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <h3 id="authModalTitle">ระบบสมาชิก & สลับผู้ใช้</h3>
+        </div>
+        <button type="button" class="close-btn" id="closeAuthModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         
@@ -566,21 +593,25 @@
           <div class="auth-divider">
             <span>หรือกรอกข้อมูลสมัครสมาชิก</span>
           </div>
-          <div class="form-group">
-            <label for="regUsername">ชื่อผู้ใช้ (Username)</label>
-            <input type="text" id="regUsername" placeholder="เช่น sxynn_student" required maxLength="20" autocomplete="off">
+          <div class="form-row">
+            <div class="form-group col">
+              <label for="regUsername">ชื่อผู้ใช้ (Username)</label>
+              <input type="text" id="regUsername" placeholder="เช่น sxynn_student" required maxLength="20" autocomplete="off">
+            </div>
+            <div class="form-group col">
+              <label for="regDisplayName">ชื่อแสดงผล</label>
+              <input type="text" id="regDisplayName" placeholder="เช่น Sxynn" required maxLength="30" autocomplete="off">
+            </div>
           </div>
-          <div class="form-group">
-            <label for="regDisplayName">ชื่อแสดงผล (Display Name)</label>
-            <input type="text" id="regDisplayName" placeholder="เช่น Sxynn / เพื่อน A" required maxLength="30" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label for="regEmail">อีเมล (สำหรับเชื่อมต่อ Google / กู้คืน)</label>
-            <input type="email" id="regEmail" placeholder="เช่น student@gmail.com (ระบุได้)" autocomplete="email">
-          </div>
-          <div class="form-group">
-            <label for="regPassword">รหัสผ่าน</label>
-            <input type="password" id="regPassword" placeholder="ตั้งรหัสผ่านง่ายๆ..." required autocomplete="new-password">
+          <div class="form-row">
+            <div class="form-group col">
+              <label for="regEmail">อีเมล (ไม่บังคับ)</label>
+              <input type="email" id="regEmail" placeholder="student@gmail.com" autocomplete="email">
+            </div>
+            <div class="form-group col">
+              <label for="regPassword">รหัสผ่าน</label>
+              <input type="password" id="regPassword" placeholder="ตั้งรหัสผ่าน..." required autocomplete="new-password">
+            </div>
           </div>
           <div class="form-group">
             <label class="landing-section-label">เลือกรูปอวตารประจำตัว:</label>
@@ -612,149 +643,157 @@
     </div>
   </div>
 
-  <!-- Profile Modal -->
+  <!-- Profile Modal (Compact single-view dashboard layout) -->
   <div class="modal-overlay" id="profileModal">
-    <div class="modal-content mobile-sheet">
+    <div class="modal-content mobile-sheet modal-profile">
       <div class="modal-header">
-        <h3>โปรไฟล์ของฉัน</h3>
-        <button class="close-btn" id="closeProfileModalBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <div class="modal-title-group">
+          <span class="modal-title-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <h3>โปรไฟล์ของฉัน</h3>
+        </div>
+        <button type="button" class="close-btn" id="closeProfileModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
-      <!-- Profile Card -->
-      <div class="profile-card">
-        <div class="profile-avatar-wrapper" id="profileAvatarWrapper" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์">
-          <div class="profile-avatar-lg" id="profileAvatarLg"></div>
-          <div class="avatar-camera-badge" id="avatarCameraBadge" title="เปลี่ยนรูปโปรไฟล์">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <div class="profile-modal-body">
+        <!-- Compact Horizontal Profile Card -->
+        <div class="profile-card">
+          <div class="profile-avatar-wrapper" id="profileAvatarWrapper" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์">
+            <div class="profile-avatar-lg" id="profileAvatarLg"></div>
+            <div class="avatar-camera-badge" id="avatarCameraBadge" title="เปลี่ยนรูปโปรไฟล์">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </div>
+          </div>
+          <div class="profile-identity">
+            <div class="profile-name-row">
+              <div class="profile-name" id="profileName">ผู้ใช้งาน</div>
+              <button type="button" class="btn-edit-name" id="editDisplayNameBtn" title="แก้ไขชื่อแสดงผล">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="profile-username" id="profileUsername">@username</div>
           </div>
         </div>
-        <div class="profile-name-row">
-          <div class="profile-name" id="profileName">ผู้ใช้งาน</div>
-          <button type="button" class="btn-edit-name" id="editDisplayNameBtn" title="แก้ไขชื่อแสดงผล">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+
+        <!-- Change Avatar Drawer (Toggled by clicking avatar) -->
+        <div id="profileAvatarDrawer" class="profile-avatar-drawer hidden">
+          <div class="drawer-header">
+            <span class="drawer-title">เลือกรูปอวตารใหม่:</span>
+            <button type="button" class="btn-upload-photo" id="btnUploadPhoto">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              อัปโหลดรูปตัวเอง
+            </button>
+            <input type="file" id="customPhotoFileInput" accept="image/*" class="hidden">
+          </div>
+          <div class="avatar-grid-picker" id="profileModalAvatarPicker">
+            <div class="avatar-picker-item" data-avatar="icons/clean_avatar_boy.png?v=8">
+              <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
+            </div>
+            <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
+              <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
+            </div>
+            <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
+              <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
+            </div>
+            <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
+              <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
+            </div>
+            <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
+              <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
+            </div>
+          </div>
+        </div>
+
+        <!-- Combined Stats + Circular Progress Summary -->
+        <div class="profile-overview-box">
+          <div class="profile-ring-side">
+            <div class="profile-ring-container">
+              <svg class="profile-ring" width="96" height="96" viewBox="0 0 140 140">
+                <circle class="ring-bg" cx="70" cy="70" r="60" fill="none" stroke-width="12"/>
+                <circle class="ring-fill-late" id="profileRingLate" cx="70" cy="70" r="60" fill="none" stroke="#ef4444" stroke-width="12" stroke-linecap="round" transform="rotate(-90 70 70)"/>
+                <circle class="ring-fill-ontime" id="profileRingOnTime" cx="70" cy="70" r="60" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" transform="rotate(-90 70 70)"/>
+              </svg>
+              <div class="profile-ring-text">
+                <span class="ring-percent" id="profileRingPercent">0%</span>
+                <span class="ring-sublabel">ตรงเวลา</span>
+              </div>
+            </div>
+          </div>
+          <div class="profile-stats-side">
+            <div class="profile-stats-grid">
+              <div class="profile-stat-item stat-completed">
+                <div class="stat-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>เสร็จแล้ว</span>
+                </div>
+                <div class="stat-number" id="profileCompleted">0</div>
+              </div>
+              <div class="profile-stat-item stat-remaining">
+                <div class="stat-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span>ค้างอยู่</span>
+                </div>
+                <div class="stat-number" id="profileRemaining">0</div>
+              </div>
+              <div class="profile-stat-item stat-total">
+                <div class="stat-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                  <span>ทั้งหมด</span>
+                </div>
+                <div class="stat-number" id="profileTotal">0</div>
+              </div>
+            </div>
+            <div class="profile-ring-legend">
+              <div class="legend-item legend-green">
+                <span class="legend-dot green-dot"></span>
+                <span>ตรงเวลา: <strong id="profileGreenPercent">0%</strong> (<span id="profileGreenCount">0</span>)</span>
+              </div>
+              <div class="legend-item legend-red">
+                <span class="legend-dot red-dot"></span>
+                <span>ส่งสาย: <strong id="profileRedPercent">0%</strong> (<span id="profileRedCount">0</span>)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Link Section (Email & Google Binding for existing users) -->
+        <div class="profile-email-section">
+          <h4 class="profile-section-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            การเชื่อมต่ออีเมล & Google
+          </h4>
+          <form id="linkEmailForm" class="link-email-form">
+            <div class="form-group-inline">
+              <input type="email" id="profileEmailInput" placeholder="กรอกอีเมลเพื่อผูกบัญชีเดิม..." autocomplete="email">
+              <button type="submit" class="btn btn-sm btn-primary" id="saveEmailBtn">ผูกอีเมล</button>
+            </div>
+            <p class="form-help-text" id="emailBindingStatus">ผูกอีเมลเพื่อเข้าสู่ระบบด้วย Google กับบัญชีเดิมนี้ได้</p>
+          </form>
+          <button type="button" class="btn btn-google google-auth-btn btn-full btn-sm mt-2">
+            <svg class="google-icon" width="16" height="16" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg>
+            <span>เชื่อมต่อกับบัญชี Google</span>
           </button>
         </div>
-        <div class="profile-username" id="profileUsername">@username</div>
-      </div>
 
-      <!-- Change Avatar Drawer (Toggled by clicking avatar) -->
-      <div id="profileAvatarDrawer" class="profile-avatar-drawer hidden">
-        <div class="drawer-header">
-          <span class="drawer-title">เลือกรูปอวตารใหม่:</span>
-          <button type="button" class="btn-upload-photo" id="btnUploadPhoto">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            อัปโหลดรูปของตัวเอง
+        <!-- Profile Actions: Side-by-side compact buttons -->
+        <div class="profile-actions">
+          <button type="button" class="btn btn-reset-outline" id="profileResetTasksBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>รีเซ็ตงานทั้งหมด</span>
           </button>
-          <input type="file" id="customPhotoFileInput" accept="image/*" class="hidden">
+          <button type="button" class="btn btn-danger-outline" id="deleteAccountBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            <span>ลบบัญชีผู้ใช้นี้</span>
+          </button>
         </div>
-        <div class="avatar-grid-picker" id="profileModalAvatarPicker">
-          <div class="avatar-picker-item" data-avatar="icons/clean_avatar_boy.png?v=8">
-            <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
-          </div>
-          <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
-            <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
-          </div>
-          <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
-            <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
-          </div>
-          <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
-            <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
-          </div>
-          <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
-            <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
-          </div>
-        </div>
-      </div>
-
-      <!-- Stats Grid -->
-      <div class="profile-stats-grid">
-        <div class="profile-stat-item stat-completed">
-          <div class="stat-label">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <span>เสร็จแล้ว</span>
-          </div>
-          <div class="stat-number" id="profileCompleted">0</div>
-        </div>
-        <div class="profile-stat-item stat-remaining">
-          <div class="stat-label">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>ยังไม่เสร็จ</span>
-          </div>
-          <div class="stat-number" id="profileRemaining">0</div>
-        </div>
-        <div class="profile-stat-item stat-total">
-          <div class="stat-label">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-            <span>ทั้งหมด</span>
-          </div>
-          <div class="stat-number" id="profileTotal">0</div>
-        </div>
-      </div>
-
-      <!-- Circular Progress -->
-      <div class="profile-progress-section">
-        <div class="profile-ring-container">
-          <svg class="profile-ring" width="140" height="140" viewBox="0 0 140 140">
-            <circle class="ring-bg" cx="70" cy="70" r="60" fill="none" stroke-width="10"/>
-            <circle class="ring-fill-late" id="profileRingLate" cx="70" cy="70" r="60" fill="none" stroke="#ef4444" stroke-width="10" stroke-linecap="round" transform="rotate(-90 70 70)"/>
-            <circle class="ring-fill-ontime" id="profileRingOnTime" cx="70" cy="70" r="60" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" transform="rotate(-90 70 70)"/>
-          </svg>
-          <div class="profile-ring-text">
-            <span class="ring-percent" id="profileRingPercent">0%</span>
-            <span class="ring-sublabel">ส่งตรงเวลา</span>
-          </div>
-        </div>
-        <div class="profile-progress-label">สัดส่วนส่งงานตรงเวลาเทียบกับส่งสาย</div>
-
-        <!-- Legend key for Green (On-time) and Red (Late) -->
-        <div class="profile-ring-legend">
-          <div class="legend-item legend-green">
-            <span class="legend-dot green-dot"></span>
-            <span>ส่งตรงเวลา: <strong id="profileGreenPercent">0%</strong> (<span id="profileGreenCount">0</span>)</span>
-          </div>
-          <div class="legend-item legend-red">
-            <span class="legend-dot red-dot"></span>
-            <span>ส่งสาย: <strong id="profileRedPercent">0%</strong> (<span id="profileRedCount">0</span>)</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Account Link Section (Email & Google Binding for existing users) -->
-      <div class="profile-email-section">
-        <h4 class="profile-section-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          การเชื่อมต่ออีเมล & Google
-        </h4>
-        <form id="linkEmailForm" class="link-email-form">
-          <div class="form-group-inline">
-            <input type="email" id="profileEmailInput" placeholder="กรอกอีเมลเพื่อผูกบัญชีเดิม..." autocomplete="email">
-            <button type="submit" class="btn btn-sm btn-primary" id="saveEmailBtn">ผูกอีเมล</button>
-          </div>
-          <p class="form-help-text" id="emailBindingStatus">ผูกอีเมลเพื่อล้อคอิน Google กับบัญชีเดิมนี้ได้</p>
-        </form>
-        <button type="button" class="btn btn-google google-auth-btn btn-full mt-2">
-          <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span>เชื่อมต่อกับบัญชี Google</span>
-        </button>
-      </div>
-
-      <!-- Profile Actions: Reset Tasks & Delete Account -->
-      <div class="profile-actions">
-        <button type="button" class="btn btn-reset-outline" id="profileResetTasksBtn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-          ล้างข้อมูลการบ้านทั้งหมด (รีเซ็ตใหม่)
-        </button>
-        <button class="btn btn-danger-outline" id="deleteAccountBtn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-          ลบบัญชีผู้ใช้นี้
-        </button>
       </div>
 
     </div>
@@ -765,11 +804,13 @@
     <div class="modal-content mobile-sheet modal-confirm">
       <div class="modal-header">
         <h3>รีเซ็ตข้อมูลทั้งหมด</h3>
-        <button type="button" class="close-btn" id="closeResetModalBtn">✕</button>
+        <button type="button" class="close-btn" id="closeResetModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body confirm-body">
         <div class="confirm-icon-circle">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
         </div>
         <h4>ต้องการล้างรายการงานทั้งหมดใช่ไหม?</h4>
         <p>การบ้านและงานทั้งหมดของคุณ (ทั้งที่ทำเสร็จแล้วและยังไม่เสร็จ) จะถูกลบออกทั้งหมดเพื่อเริ่มต้นใหม่ และไม่สามารถกู้คืนได้</p>
@@ -781,15 +822,21 @@
     </div>
   </div>
 
-  <!-- Modal 5: Google Classroom Course Picker Modal (Starred Favorites + All Courses) -->
+  <!-- Modal 5: Google Classroom Course Picker Modal (Single-view fixed header & footer) -->
   <div class="modal-overlay" id="classroomCourseModal" tabindex="-1">
     <div class="modal-content mobile-sheet modal-course-picker">
       <div class="modal-header">
         <div>
           <h3>เลือกวิชาที่จะซิงค์จาก Classroom</h3>
-          <p class="modal-subtext">กดดาว ⭐ เพื่อปักหมุดวิชาที่เรียนเทอมนี้ไว้ด้านบน</p>
+          <p class="modal-subtext">
+            กดไอคอนดาว
+            <svg class="inline-star-svg" width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            เพื่อปักหมุดวิชาที่เรียนเทอมนี้ไว้ด้านบน
+          </p>
         </div>
-        <button type="button" class="close-btn" id="closeCourseModalBtn">✕</button>
+        <button type="button" class="close-btn" id="closeCourseModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body course-picker-body">
         <div class="course-search-box">
@@ -799,7 +846,10 @@
 
         <div class="course-quick-actions">
           <div class="course-quick-btns">
-            <button type="button" class="btn-chip" id="selectStarredCoursesBtn">⭐ เลือกวิชาติดดาว</button>
+            <button type="button" class="btn-chip" id="selectStarredCoursesBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>เลือกวิชาติดดาว</span>
+            </button>
             <button type="button" class="btn-chip" id="selectAllCoursesBtn">เลือกทั้งหมด</button>
             <button type="button" class="btn-chip" id="clearAllCoursesBtn">ล้างที่เลือก</button>
           </div>
@@ -807,7 +857,7 @@
         </div>
 
         <div class="course-picker-list" id="coursePickerList">
-          <!-- Dynamic 2 Sections: ⭐ วิชาติดดาว & 📚 วิชาทั้งหมด -->
+          <!-- Dynamic 2 Sections: Starred Favorites & All Courses -->
         </div>
 
         <div class="modal-footer">
@@ -832,7 +882,9 @@
       </div>
       <div class="sync-toast-right">
         <span class="sync-toast-percent" id="syncToastPercent">0%</span>
-        <button type="button" class="sync-toast-close hidden" id="closeSyncToastBtn" aria-label="ปิด">✕</button>
+        <button type="button" class="sync-toast-close hidden" id="closeSyncToastBtn" aria-label="ปิด">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     </div>
     <div class="sync-toast-bar-bg">
@@ -845,7 +897,9 @@
     <div class="modal-content mobile-sheet modal-task-detail">
       <div class="modal-header detail-modal-header">
         <div class="detail-badges-row" id="detailBadgesRow"></div>
-        <button type="button" class="close-btn" id="closeDetailModalBtn" aria-label="ปิด">✕</button>
+        <button type="button" class="close-btn" id="closeDetailModalBtn" aria-label="ปิด">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body detail-modal-body">
         <h3 class="detail-task-title" id="detailModalTitle">ชื่องาน</h3>
@@ -872,13 +926,40 @@
     </div>
   </div>
 
+  <!-- Modal 7: Remove Selected Subject Tab Confirmation Modal -->
+  <div class="modal-overlay" id="removeSubjectModal" tabindex="-1">
+    <div class="modal-content mobile-sheet modal-confirm modal-remove-subject">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          </span>
+          <h3>จัดการแท็บวิชาที่เลือก</h3>
+        </div>
+        <button type="button" class="close-btn" id="closeRemoveSubjectModalBtn" aria-label="ปิดหน้าต่าง">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body confirm-body remove-subject-body">
+        <div class="remove-subject-preview" id="removeSubjectPreviewName">ชื่อวิชา</div>
+        <p>ต้องการนำวิชานี้ออกจากแท็บตัวกรองหรือไม่?</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelRemoveSubjectBtn">ยกเลิก</button>
+          <button type="button" class="btn btn-danger-solid" id="confirmRemoveSubjectBtn">เอาวิชาออกจากแท๊บ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Minimalist Action Toast (Notifications + 5s Undo) -->
   <div class="action-toast hidden" id="actionToast" role="status" aria-live="polite">
     <div class="action-toast-inner">
       <span class="action-toast-msg" id="actionToastMsg">ดำเนินการแล้ว</span>
       <div class="action-toast-btns">
         <button type="button" class="action-toast-undo hidden" id="actionToastUndoBtn">เลิกทำ</button>
-        <button type="button" class="action-toast-close" id="actionToastCloseBtn" aria-label="ปิด">✕</button>
+        <button type="button" class="action-toast-close" id="actionToastCloseBtn" aria-label="ปิด">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     </div>
     <div class="action-toast-timer-bg hidden" id="actionToastTimerWrap">
@@ -890,10 +971,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261206_ux"></script>
-  <script src="js/auth.js?v=20261206_ux"></script>
-  <script src="js/sound.js?v=20261206_ux"></script>
-  <script src="js/confetti.js?v=20261206_ux"></script>
-  <script src="js/app.js?v=20261206_ux"></script>
+  <script src="js/api.js?v=20261207_ux2"></script>
+  <script src="js/auth.js?v=20261207_ux2"></script>
+  <script src="js/sound.js?v=20261207_ux2"></script>
+  <script src="js/confetti.js?v=20261207_ux2"></script>
+  <script src="js/app.js?v=20261207_ux2"></script>
 </body>
 </html>

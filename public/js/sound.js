@@ -63,7 +63,7 @@ class SoundEngine {
     osc2.stop(now + 0.3);
   }
 
-  // 2. Victory Fanfare Sound (All Tasks Completed 🎉)
+  // 2. Victory Fanfare Sound (All Tasks Completed)
   playAllCompletedFanfare() {
     if (!this.enabled) return;
     this.initContext();

@@ -68,6 +68,11 @@ class AuthManager {
     if (this.closeAuthModalBtn) {
       this.closeAuthModalBtn.addEventListener('click', () => this.closeModal());
     }
+    if (this.authModal) {
+      this.authModal.addEventListener('click', (e) => {
+        if (e.target === this.authModal) this.closeModal();
+      });
+    }
 
     // Toggle Forms inside Modal
     if (this.showRegisterTabBtn) {
@@ -235,6 +240,14 @@ class AuthManager {
     this.authModal.classList.remove('active');
   }
 
+  isImageAvatar(avatar) {
+    return Boolean(avatar && (avatar.includes('/') || avatar.includes('.') || avatar.startsWith('data:')));
+  }
+
+  getDefaultUserSvg(size = 18) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+  }
+
   async openProfileModal() {
     const profileModal = document.getElementById('profileModal');
     const currentUser = ApiClient.getCurrentUser();
@@ -242,11 +255,11 @@ class AuthManager {
 
     // Avatar
     const avatarEl = document.getElementById('profileAvatarLg');
-    const isImg = currentUser.avatar && (currentUser.avatar.includes('/') || currentUser.avatar.includes('.'));
+    const isImg = this.isImageAvatar(currentUser.avatar);
     if (isImg) {
       avatarEl.innerHTML = `<img src="${currentUser.avatar}" alt="${this.escapeHtml(currentUser.displayName)}">`;
     } else {
-      avatarEl.textContent = currentUser.avatar || '✏️';
+      avatarEl.innerHTML = this.getDefaultUserSvg(26);
     }
 
     // Name
@@ -372,9 +385,11 @@ class AuthManager {
       profileEmailInput.value = currentUser.email || '';
     }
 
+    const checkSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg>';
+
     if (emailBindingStatus) {
       if (currentUser.email) {
-        emailBindingStatus.innerHTML = `<span style="color: #10b981; font-weight: 600;">✓ ผูกอีเมลแล้ว: ${this.escapeHtml(currentUser.email)}</span> (เข้าสู่ระบบด้วย Google ได้ทันที)`;
+        emailBindingStatus.innerHTML = `<span style="color: #10b981; font-weight: 600;">${checkSvg} ผูกอีเมลแล้ว: ${this.escapeHtml(currentUser.email)}</span> (เข้าสู่ระบบด้วย Google ได้ทันที)`;
       } else {
         emailBindingStatus.textContent = 'ผูกอีเมลเพื่อเข้าสู่ระบบด้วย Google กับบัญชีเดิมนี้ได้';
       }
@@ -394,7 +409,7 @@ class AuthManager {
           this.updateUserUI(updated);
           if (this.onUserChanged) this.onUserChanged(updated);
           if (emailBindingStatus) {
-            emailBindingStatus.innerHTML = `<span style="color: #10b981; font-weight: 600;">✓ ผูกอีเมลเรียบร้อย: ${this.escapeHtml(updated.email)}</span>`;
+            emailBindingStatus.innerHTML = `<span style="color: #10b981; font-weight: 600;">${checkSvg} ผูกอีเมลเรียบร้อย: ${this.escapeHtml(updated.email)}</span>`;
           }
           this.notify(`ผูกอีเมล ${updated.email} เรียบร้อยแล้ว`, 3500);
         } catch (err) {
@@ -483,11 +498,14 @@ class AuthManager {
       };
     }
 
-    // Close button
+    // Close button & backdrop click
     const closeBtn = document.getElementById('closeProfileModalBtn');
     if (closeBtn) {
       closeBtn.onclick = () => profileModal.classList.remove('active');
     }
+    profileModal.onclick = (e) => {
+      if (e.target === profileModal) profileModal.classList.remove('active');
+    };
 
     // Delete Account button
     const deleteBtn = document.getElementById('deleteAccountBtn');
@@ -537,10 +555,10 @@ class AuthManager {
     if (userGroupEl) userGroupEl.classList.remove('hidden');
 
     this.landingUserCardsGrid.innerHTML = users.map(u => {
-      const isImg = u.avatar && (u.avatar.includes('/') || u.avatar.includes('.'));
+      const isImg = this.isImageAvatar(u.avatar);
       const avatarHTML = isImg 
         ? `<img src="${u.avatar}" class="user-card-avatar-img" alt="${this.escapeHtml(u.displayName || u.username)}">` 
-        : `<span class="user-card-avatar">${u.avatar || '✏️'}</span>`;
+        : `<span class="user-card-avatar">${this.getDefaultUserSvg(20)}</span>`;
 
       return `
         <div class="user-card" data-username="${this.escapeHtml(u.username)}">
@@ -581,10 +599,10 @@ class AuthManager {
     const currentUsername = currentUser?.username;
 
     this.userCardsGrid.innerHTML = users.map(u => {
-      const isImg = u.avatar && (u.avatar.includes('/') || u.avatar.includes('.'));
+      const isImg = this.isImageAvatar(u.avatar);
       const avatarHTML = isImg 
         ? `<img src="${u.avatar}" class="user-card-avatar-img" alt="${this.escapeHtml(u.displayName || u.username)}">` 
-        : `<span class="user-card-avatar">${u.avatar || '✏️'}</span>`;
+        : `<span class="user-card-avatar">${this.getDefaultUserSvg(20)}</span>`;
 
       return `
         <div class="user-card ${u.username === currentUsername ? 'active' : ''}" data-username="${this.escapeHtml(u.username)}">
@@ -630,11 +648,11 @@ class AuthManager {
   updateUserUI(user) {
     if (!user) return;
     if (this.userAvatar) {
-      const isImg = user.avatar && (user.avatar.includes('/') || user.avatar.includes('.'));
+      const isImg = this.isImageAvatar(user.avatar);
       if (isImg) {
         this.userAvatar.innerHTML = `<img src="${user.avatar}" class="avatar-header-img" alt="${this.escapeHtml(user.displayName)}">`;
       } else {
-        this.userAvatar.textContent = user.avatar || '✏️';
+        this.userAvatar.innerHTML = this.getDefaultUserSvg(17);
       }
     }
     if (this.userNameDisplay) this.userNameDisplay.textContent = user.displayName || user.username;

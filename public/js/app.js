@@ -14,6 +14,124 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isCompletedSectionExpanded = false;
   const pendingDeletes = new Map(); // taskId -> { task, timerId }
 
+  // Crisp Reusable SVG Icons (Zero Emojis)
+  const SVG_ICONS = {
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    history: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    starFilled: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    starOutline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    starInline: '<svg class="inline-star-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    book: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    flame: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    calendar: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    bookmark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+  };
+
+  const SUBJECT_SELECT_ICONS = {
+    'คณิตศาสตร์': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="8.01" y2="18"/><line x1="12" y1="18" x2="16" y2="18"/></svg>',
+    'วิทยาศาสตร์': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>',
+    'ภาษาอังกฤษ': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>',
+    'ภาษาไทย': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    'สังคมศึกษา': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    'คอมพิวเตอร์': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    'ศิลปะ/ดนตรี': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    'ทั่วไป/อื่นๆ': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+    default: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
+  };
+
+  // --------------------------------------------------------------------------
+  // Strict Background Scroll Lock when ANY Floating Modal is Active
+  // (Blocks mouse wheel on PC & touch drag on Mobile outside inner scroll lists)
+  // --------------------------------------------------------------------------
+  let isModalScrollLocked = false;
+  let lockedScrollY = 0;
+  let modalTouchStartY = 0;
+
+  function syncModalScrollLock() {
+    const anyActive = Boolean(document.querySelector('.modal-overlay.active'));
+    if (anyActive && !isModalScrollLocked) {
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      isModalScrollLocked = true;
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+      document.body.style.top = `-${lockedScrollY}px`;
+    } else if (!anyActive && isModalScrollLocked) {
+      isModalScrollLocked = false;
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+  }
+
+  const MODAL_INNER_SCROLL_SELECTOR = '.course-picker-list, .detail-desc-box, .user-cards-grid, .custom-subject-suggestions, .modal-form-compact, .profile-modal-body, textarea';
+
+  function getActiveModalScrollable(target) {
+    if (!target || typeof target.closest !== 'function') return null;
+    const activeOverlay = target.closest('.modal-overlay.active');
+    if (!activeOverlay) return null;
+    const scrollable = target.closest(MODAL_INNER_SCROLL_SELECTOR);
+    if (scrollable && activeOverlay.contains(scrollable) && scrollable.scrollHeight > scrollable.clientHeight) {
+      return scrollable;
+    }
+    return null;
+  }
+
+  document.addEventListener('wheel', (e) => {
+    if (!isModalScrollLocked) return;
+    const scrollable = getActiveModalScrollable(e.target);
+    if (!scrollable) {
+      e.preventDefault();
+      return;
+    }
+    const atTop = scrollable.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 && e.deltaY > 0;
+    if (atTop || atBottom) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  document.addEventListener('touchstart', (e) => {
+    if (!isModalScrollLocked || !e.touches || e.touches.length === 0) return;
+    modalTouchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!isModalScrollLocked || !e.touches || e.touches.length === 0) return;
+    const scrollable = getActiveModalScrollable(e.target);
+    if (!scrollable) {
+      e.preventDefault();
+      return;
+    }
+    const dy = modalTouchStartY - e.touches[0].clientY; // dy > 0 = scrolling down
+    const atTop = scrollable.scrollTop <= 0 && dy < 0;
+    const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 && dy > 0;
+    if (atTop || atBottom) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  document.addEventListener('keydown', (e) => {
+    if (!isModalScrollLocked) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+    if (!isEditable && [' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+    }
+    if (e.key === 'Escape') {
+      const activeModals = Array.from(document.querySelectorAll('.modal-overlay.active'));
+      if (activeModals.length > 0) {
+        activeModals[activeModals.length - 1].classList.remove('active');
+      }
+    }
+  });
+
+  const modalObserver = new MutationObserver(syncModalScrollLock);
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    modalObserver.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  });
+  syncModalScrollLock();
+
   // Deterministic Pastel Subject Color Index (0..7)
   function getSubjectColorIndex(subjectName) {
     const str = (subjectName || 'ทั่วไป').trim().toLowerCase();
@@ -157,10 +275,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const taskIdInput = document.getElementById('taskId');
   const taskSubjectSelect = document.getElementById('taskSubject');
+  const taskSubjectIconEl = document.getElementById('taskSubjectIcon');
   const taskTitleInput = document.getElementById('taskTitle');
   const taskDetailInput = document.getElementById('taskDetail');
   const taskDueDateInput = document.getElementById('taskDueDate');
   const taskDueTimeInput = document.getElementById('taskDueTime');
+
+  function updateTaskSubjectLeadingIcon(val) {
+    if (!taskSubjectIconEl) return;
+    taskSubjectIconEl.innerHTML = SUBJECT_SELECT_ICONS[val] || SUBJECT_SELECT_ICONS.default;
+  }
 
   // Custom Subject (อื่นๆ) Elements
   const customSubjectWrapperEl = document.getElementById('customSubjectWrapper');
@@ -196,7 +320,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     customSubjectSuggestEl.innerHTML = '';
     matches.forEach(name => {
       const li = document.createElement('li');
-      li.innerHTML = `<span class="suggestion-icon">🕐</span>${name}`;
+      li.innerHTML = `<span class="suggestion-icon">${SVG_ICONS.history}</span><span>${escapeHtml(name)}</span>`;
       li.addEventListener('mousedown', (e) => {
         e.preventDefault(); // prevent blur from firing first
         if (customSubjectInputEl) customSubjectInputEl.value = name;
@@ -208,6 +332,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   /** Show or hide the custom subject input based on dropdown value */
   function toggleCustomSubjectInput(value) {
+    updateTaskSubjectLeadingIcon(value);
     const isOther = (value === 'ทั่วไป/อื่นๆ');
     if (customSubjectWrapperEl) {
       customSubjectWrapperEl.style.display = isOther ? 'block' : 'none';
@@ -385,7 +510,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
           </label>
           <button type="button" class="course-star-btn ${isStarred ? 'starred' : ''}" data-star-id="${escapeHtml(course.id)}" title="${isStarred ? 'เอาออกจากวิชาติดดาว' : 'เพิ่มเป็นวิชาติดดาว (รายการโปรด)'}">
-            ${isStarred ? '★' : '☆'}
+            ${isStarred ? SVG_ICONS.starFilled : SVG_ICONS.starOutline}
           </button>
         </div>
       `;
@@ -394,19 +519,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const starredSectionHTML = `
       <div class="course-section">
         <div class="course-section-header">
-          <span>⭐ วิชาติดดาว (รายการโปรด)</span>
+          <span class="course-section-label"><span style="color:#F59E0B;display:inline-flex;">${SVG_ICONS.starFilled}</span> วิชาติดดาว (รายการโปรด)</span>
           <span>${starredCourses.length} วิชา</span>
         </div>
         ${starredCourses.length > 0
           ? starredCourses.map(c => buildRow(c, true)).join('')
-          : '<div class="course-section-empty">ยังไม่มีวิชาติดดาว — กดปุ่ม ☆ ด้านขวาของวิชาที่เรียนเทอมนี้เพื่อปักหมุดไว้ด้านบน</div>'}
+          : `<div class="course-section-empty">ยังไม่มีวิชาติดดาว — กดไอคอนดาว ${SVG_ICONS.starInline} ด้านขวาของวิชาที่เรียนเทอมนี้เพื่อปักหมุดไว้ด้านบน</div>`}
       </div>
     `;
 
     const allSectionHTML = `
       <div class="course-section">
         <div class="course-section-header">
-          <span>📚 วิชาทั้งหมด</span>
+          <span class="course-section-label">${SVG_ICONS.book} วิชาทั้งหมด</span>
           <span>${otherCourses.length} วิชา</span>
         </div>
         ${otherCourses.length > 0
@@ -686,19 +811,60 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // --------------------------------------------------------------------------
-  // Subject Filter & Multi-Tag Bar (Directly below Search Bar)
+  // Subject Picker & Active Pinned Subject Tabs (Directly below Search Bar)
   // --------------------------------------------------------------------------
   const subjectFilterSectionEl = document.getElementById('subjectFilterSection');
-  const subjectAllTabEl = document.getElementById('subjectAllTab');
-  const subjectAllCountEl = document.getElementById('subjectAllCount');
-  const subjectPillsContainerEl = document.getElementById('subjectPillsContainer');
+  const selectedSubjectTabsEl = document.getElementById('selectedSubjectTabs');
   const subjectTagTriggerBtnEl = document.getElementById('subjectTagTriggerBtn');
   const subjectTagTriggerTextEl = document.getElementById('subjectTagTriggerText');
   const subjectTagPopoverEl = document.getElementById('subjectTagPopover');
   const subjectPopoverSearchEl = document.getElementById('subjectPopoverSearch');
   const popoverSubjectListEl = document.getElementById('popoverSubjectList');
-  const clearSubjectTagsBtnEl = document.getElementById('clearSubjectTagsBtn');
-  const closeSubjectPopoverBtnEl = document.getElementById('closeSubjectPopoverBtn');
+
+  // Remove Subject Confirmation Modal Elements
+  const removeSubjectModalEl = document.getElementById('removeSubjectModal');
+  const removeSubjectPreviewNameEl = document.getElementById('removeSubjectPreviewName');
+  const closeRemoveSubjectModalBtnEl = document.getElementById('closeRemoveSubjectModalBtn');
+  const cancelRemoveSubjectBtnEl = document.getElementById('cancelRemoveSubjectBtn');
+  const confirmRemoveSubjectBtnEl = document.getElementById('confirmRemoveSubjectBtn');
+  let pendingRemoveSubject = null;
+
+  function closeSubjectPopover() {
+    if (subjectTagPopoverEl) subjectTagPopoverEl.classList.add('hidden');
+    if (subjectTagTriggerBtnEl) subjectTagTriggerBtnEl.setAttribute('aria-expanded', 'false');
+  }
+
+  function openRemoveSubjectModal(subjectName) {
+    if (!removeSubjectModalEl || !subjectName) return;
+    pendingRemoveSubject = subjectName;
+    if (removeSubjectPreviewNameEl) {
+      const cIdx = getSubjectColorIndex(subjectName);
+      removeSubjectPreviewNameEl.innerHTML = `<span class="subj-dot subj-dot-${cIdx}"></span><span>${escapeHtml(subjectName)}</span>`;
+    }
+    removeSubjectModalEl.classList.add('active');
+  }
+
+  function closeRemoveSubjectModal() {
+    pendingRemoveSubject = null;
+    if (removeSubjectModalEl) removeSubjectModalEl.classList.remove('active');
+  }
+
+  if (closeRemoveSubjectModalBtnEl) closeRemoveSubjectModalBtnEl.addEventListener('click', closeRemoveSubjectModal);
+  if (cancelRemoveSubjectBtnEl) cancelRemoveSubjectBtnEl.addEventListener('click', closeRemoveSubjectModal);
+  if (removeSubjectModalEl) {
+    removeSubjectModalEl.addEventListener('click', (e) => {
+      if (e.target === removeSubjectModalEl) closeRemoveSubjectModal();
+    });
+  }
+  if (confirmRemoveSubjectBtnEl) {
+    confirmRemoveSubjectBtnEl.addEventListener('click', () => {
+      if (pendingRemoveSubject) {
+        selectedSubjects.delete(pendingRemoveSubject);
+      }
+      closeRemoveSubjectModal();
+      renderTasksFromCache();
+    });
+  }
 
   function getStatusFilteredTasks(tasks) {
     return tasks.filter(task => {
@@ -716,7 +882,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const subj = (t.subject || 'ทั่วไป/อื่นๆ').trim();
       map.set(subj, (map.get(subj) || 0) + 1);
     }
-    // Also keep any currently selected subject visible even if 0 in current status tab
+    // Ensure subjects that exist in other status tabs also appear in the picker
+    for (const t of tasks) {
+      const subj = (t.subject || 'ทั่วไป/อื่นๆ').trim();
+      if (!map.has(subj)) map.set(subj, 0);
+    }
     for (const s of selectedSubjects) {
       if (!map.has(s)) map.set(s, 0);
     }
@@ -735,28 +905,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     popoverSubjectListEl.innerHTML = filteredEntries.map(([name, count]) => {
-      const checked = selectedSubjects.has(name);
+      const isSelected = selectedSubjects.has(name);
       const cIdx = getSubjectColorIndex(name);
       return `
-        <label class="popover-subject-item">
+        <button type="button" class="popover-subject-option ${isSelected ? 'is-selected' : ''}" data-subject="${escapeHtml(name)}">
           <span class="popover-subject-left">
-            <input type="checkbox" class="popover-subject-cb" value="${escapeHtml(name)}" ${checked ? 'checked' : ''}>
             <span class="subj-dot subj-dot-${cIdx}"></span>
             <span class="popover-subject-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
           </span>
-          <span class="subject-pill-count">${count}</span>
-        </label>
+          <span class="popover-subject-right">
+            ${isSelected ? `<span class="popover-selected-badge">${SVG_ICONS.check} เลือกอยู่</span>` : ''}
+            <span class="subject-pill-count">${count}</span>
+          </span>
+        </button>
       `;
     }).join('');
 
-    popoverSubjectListEl.querySelectorAll('.popover-subject-cb').forEach(cb => {
-      cb.addEventListener('change', (e) => {
-        const subj = e.target.value;
-        if (e.target.checked) {
-          selectedSubjects.add(subj);
-        } else {
-          selectedSubjects.delete(subj);
-        }
+    popoverSubjectListEl.querySelectorAll('.popover-subject-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const subj = btn.dataset.subject;
+        if (!subj) return;
+        // Immediately pin subject next to "เลือกวิชา" and pop out of the picker
+        selectedSubjects.add(subj);
+        closeSubjectPopover();
         renderTasksFromCache();
       });
     });
@@ -776,54 +947,45 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!existingSet.has(s)) selectedSubjects.delete(s);
     }
 
-    const statusTasks = getStatusFilteredTasks(tasks);
     const entries = getSubjectCounts(tasks);
-
-    if (subjectAllCountEl) subjectAllCountEl.textContent = statusTasks.length;
-    if (subjectAllTabEl) subjectAllTabEl.classList.toggle('active', selectedSubjects.size === 0);
+    const countMap = new Map(entries);
 
     if (subjectTagTriggerBtnEl && subjectTagTriggerTextEl) {
       const hasSel = selectedSubjects.size > 0;
       subjectTagTriggerBtnEl.classList.toggle('has-selection', hasSel);
-      subjectTagTriggerTextEl.textContent = hasSel ? `เลือกวิชา (${selectedSubjects.size})` : 'เลือกวิชา';
+      subjectTagTriggerTextEl.textContent = 'เลือกวิชา';
     }
 
-    if (subjectPillsContainerEl) {
-      subjectPillsContainerEl.innerHTML = entries.map(([name, count]) => {
-        const isActive = selectedSubjects.has(name);
-        const cIdx = getSubjectColorIndex(name);
-        return `
-          <button type="button" class="subject-pill ${isActive ? 'active' : ''}" data-subject="${escapeHtml(name)}" title="${escapeHtml(name)} (${count} งาน)">
-            <span class="subj-dot subj-dot-${cIdx}"></span>
-            <span class="subject-pill-name">${escapeHtml(name)}</span>
-            <span class="subject-pill-count">${count}</span>
-          </button>
-        `;
-      }).join('');
+    if (selectedSubjectTabsEl) {
+      if (selectedSubjects.size === 0) {
+        selectedSubjectTabsEl.innerHTML = '';
+      } else {
+        selectedSubjectTabsEl.innerHTML = Array.from(selectedSubjects).map(name => {
+          const count = countMap.get(name) ?? 0;
+          return `
+            <button type="button" class="selected-subject-chip" data-subject="${escapeHtml(name)}" title="คลิกเพื่อเอาวิชา ${escapeHtml(name)} ออกจากแท็บ">
+              <span class="subj-dot"></span>
+              <span class="selected-subject-name">${escapeHtml(name)}</span>
+              <span class="selected-subject-count">${count}</span>
+              <span class="selected-subject-remove-hint" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </span>
+            </button>
+          `;
+        }).join('');
 
-      subjectPillsContainerEl.querySelectorAll('.subject-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const subj = btn.dataset.subject;
-          if (selectedSubjects.size === 1 && selectedSubjects.has(subj)) {
-            selectedSubjects.clear();
-          } else {
-            selectedSubjects = new Set([subj]);
-          }
-          renderTasksFromCache();
+        selectedSubjectTabsEl.querySelectorAll('.selected-subject-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const subj = chip.dataset.subject;
+            if (subj) openRemoveSubjectModal(subj);
+          });
         });
-      });
+      }
     }
 
     if (subjectTagPopoverEl && !subjectTagPopoverEl.classList.contains('hidden')) {
       renderSubjectPopoverList();
     }
-  }
-
-  if (subjectAllTabEl) {
-    subjectAllTabEl.addEventListener('click', () => {
-      selectedSubjects.clear();
-      renderTasksFromCache();
-    });
   }
 
   if (subjectTagTriggerBtnEl && subjectTagPopoverEl) {
@@ -841,29 +1003,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.addEventListener('click', (e) => {
       if (!subjectTagPopoverEl.classList.contains('hidden') && !e.target.closest('.subject-tag-picker-wrap')) {
-        subjectTagPopoverEl.classList.add('hidden');
-        subjectTagTriggerBtnEl.setAttribute('aria-expanded', 'false');
+        closeSubjectPopover();
       }
     });
   }
 
   if (subjectPopoverSearchEl) {
     subjectPopoverSearchEl.addEventListener('input', renderSubjectPopoverList);
-  }
-
-  if (clearSubjectTagsBtnEl) {
-    clearSubjectTagsBtnEl.addEventListener('click', () => {
-      selectedSubjects.clear();
-      renderTasksFromCache();
-      renderSubjectPopoverList();
-    });
-  }
-
-  if (closeSubjectPopoverBtnEl && subjectTagPopoverEl) {
-    closeSubjectPopoverBtnEl.addEventListener('click', () => {
-      subjectTagPopoverEl.classList.add('hidden');
-      if (subjectTagTriggerBtnEl) subjectTagTriggerBtnEl.setAttribute('aria-expanded', 'false');
-    });
   }
 
   // --------------------------------------------------------------------------
@@ -983,6 +1129,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   closeTaskModalBtnEl.addEventListener('click', closeModal);
   cancelTaskBtnEl.addEventListener('click', closeModal);
+  if (taskModalEl) {
+    taskModalEl.addEventListener('click', (e) => {
+      if (e.target === taskModalEl) closeModal();
+    });
+  }
 
   // Submit Add / Edit Task Form
   taskFormEl.addEventListener('submit', async (e) => {
@@ -1044,6 +1195,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     taskIdInput.value = '';
     taskFormEl.reset();
     setTodayDefaultDate();
+    updateTaskSubjectLeadingIcon('');
     // Reset custom subject
     if (customSubjectInputEl) customSubjectInputEl.value = '';
     if (customSubjectSuggestEl) customSubjectSuggestEl.innerHTML = '';
@@ -1061,10 +1213,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (isCustom) {
       if (taskSubjectSelect) taskSubjectSelect.value = 'ทั่วไป/อื่นๆ';
+      updateTaskSubjectLeadingIcon('ทั่วไป/อื่นๆ');
       if (customSubjectInputEl) customSubjectInputEl.value = task.subject;
       if (customSubjectWrapperEl) customSubjectWrapperEl.style.display = 'block';
     } else {
-      if (taskSubjectSelect) taskSubjectSelect.value = task.subject || 'ทั่วไป/อื่นๆ';
+      const val = task.subject || 'ทั่วไป/อื่นๆ';
+      if (taskSubjectSelect) taskSubjectSelect.value = val;
+      updateTaskSubjectLeadingIcon(val);
       if (customSubjectInputEl) customSubjectInputEl.value = '';
       if (customSubjectWrapperEl) customSubjectWrapperEl.style.display = 'none';
     }
@@ -1152,8 +1307,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (detailDueBannerEl) {
       if (isDone) {
         detailDueBannerEl.innerHTML = hasDue
-          ? `<span class="due-badge done">✓ เสร็จแล้ว (กำหนดส่งเดิม ${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''})</span>`
-          : `<span class="due-badge done">✓ เสร็จแล้ว</span>`;
+          ? `<span class="due-badge done">${SVG_ICONS.check} <span>เสร็จแล้ว (กำหนดส่งเดิม ${formatThaiDate(task.dueDate)}${task.dueTime ? ' • ' + task.dueTime + ' น.' : ''})</span></span>`
+          : `<span class="due-badge done">${SVG_ICONS.check} <span>เสร็จแล้ว</span></span>`;
       } else if (!hasDue) {
         detailDueBannerEl.innerHTML = `<span class="due-badge none">ไม่มีวันกำหนดส่ง</span>`;
       } else {
@@ -1187,7 +1342,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (detailToggleCompleteBtnEl) {
-      detailToggleCompleteBtnEl.textContent = isDone ? 'ย้ายกลับเป็นยังไม่เสร็จ' : '✓ ทำเครื่องหมายว่าเสร็จ';
+      detailToggleCompleteBtnEl.innerHTML = isDone
+        ? '<span>ย้ายกลับเป็นยังไม่เสร็จ</span>'
+        : `${SVG_ICONS.check} <span>ทำเครื่องหมายว่าเสร็จ</span>`;
     }
 
     taskDetailModalEl.classList.add('active');
@@ -1378,7 +1535,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       groupsHTML = `
         <div class="task-group">
           <div class="task-group-header">
-            <span class="task-group-title">✓ งานที่ทำเสร็จแล้ว</span>
+            <span class="task-group-title">${SVG_ICONS.check} <span>งานที่ทำเสร็จแล้ว</span></span>
             <span class="task-group-count">${completedTasks.length} งาน</span>
           </div>
           <div class="task-group-grid">
@@ -1402,12 +1559,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
-      const buildGroupSection = (title, items) => {
+      const buildGroupSection = (iconHTML, title, items) => {
         if (items.length === 0) return '';
         return `
           <div class="task-group">
             <div class="task-group-header">
-              <span class="task-group-title">${title}</span>
+              <span class="task-group-title">${iconHTML} <span>${title}</span></span>
               <span class="task-group-count">${items.length} งาน</span>
             </div>
             <div class="task-group-grid">
@@ -1417,9 +1574,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
       };
 
-      groupsHTML += buildGroupSection('🔥 ด่วน • เลยกำหนดและส่งวันนี้', urgentBucket);
-      groupsHTML += buildGroupSection('📅 กำหนดส่งภายใน 7 วันนี้', weekBucket);
-      groupsHTML += buildGroupSection('📌 งานถัดไป & ไม่มีกำหนดส่ง', laterBucket);
+      groupsHTML += buildGroupSection(SVG_ICONS.flame, 'ด่วน • เลยกำหนดและส่งวันนี้', urgentBucket);
+      groupsHTML += buildGroupSection(SVG_ICONS.calendar, 'กำหนดส่งภายใน 7 วันนี้', weekBucket);
+      groupsHTML += buildGroupSection(SVG_ICONS.bookmark, 'งานถัดไป & ไม่มีกำหนดส่ง', laterBucket);
 
       if (pendingTasks.length === 0 && completedTasks.length > 0) {
         groupsHTML += `
@@ -1441,7 +1598,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="task-group task-group-completed">
             <button type="button" class="completed-collapse-btn" id="toggleCompletedSectionBtn" aria-expanded="${expanded}">
               <span class="completed-collapse-left">
-                <span>✓ งานที่ทำเสร็จแล้ว</span>
+                ${SVG_ICONS.check}
+                <span>งานที่ทำเสร็จแล้ว</span>
                 <span class="task-group-count">${completedTasks.length} งาน</span>
               </span>
               <span class="completed-collapse-chevron">
@@ -1643,8 +1801,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let footerStatusHTML;
     if (isDone) {
       footerStatusHTML = hasDue
-        ? `<span class="due-badge done">✓ เสร็จแล้ว (${formatThaiDate(task.dueDate)})</span>`
-        : `<span class="due-badge done">✓ เสร็จแล้ว</span>`;
+        ? `<span class="due-badge done">${SVG_ICONS.check} <span>เสร็จแล้ว (${formatThaiDate(task.dueDate)})</span></span>`
+        : `<span class="due-badge done">${SVG_ICONS.check} <span>เสร็จแล้ว</span></span>`;
     } else if (!hasDue) {
       footerStatusHTML = `<span class="due-badge none">ไม่มีวันกำหนดส่ง</span>`;
     } else {
