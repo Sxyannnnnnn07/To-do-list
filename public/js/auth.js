@@ -125,9 +125,8 @@ class AuthManager {
         const email = document.getElementById('regEmail') ? document.getElementById('regEmail').value.trim() : null;
 
         try {
-          await ApiClient.register(username, displayName, password, this.selectedModalAvatar, email);
-          const loginData = await ApiClient.login(username, password);
-          const newUser = loginData.user;
+          const regData = await ApiClient.register(username, displayName, password, this.selectedModalAvatar, email);
+          const newUser = regData.user;
           this.updateUserUI(newUser);
           this.closeModal();
           this.registerForm.reset();
@@ -152,11 +151,10 @@ class AuthManager {
         const email = document.getElementById('landingRegEmail') ? document.getElementById('landingRegEmail').value.trim() : null;
 
         try {
-          await ApiClient.register(username, displayName, password, this.selectedLandingAvatar, email);
-          const loginData = await ApiClient.login(username, password);
+          const regData = await ApiClient.register(username, displayName, password, this.selectedLandingAvatar, email);
           this.landingRegisterForm.reset();
           this.checkAuthState();
-          if (this.onUserChanged) this.onUserChanged(loginData.user);
+          if (this.onUserChanged) this.onUserChanged(regData.user);
         } catch (err) {
           this.notify('สมัครสมาชิกไม่สำเร็จ: ' + err.message, 4000);
         }
@@ -285,12 +283,15 @@ class AuthManager {
       };
     }
 
-    // Task Stats
-    let tasks = [];
-    try {
-      tasks = await ApiClient.getTasks();
-    } catch (err) {
-      console.error(err);
+    // Task Stats (read from in-memory cache for instant 0ms modal open; fallback to API only if unavailable)
+    let tasks = typeof window.getCachedTasks === 'function' ? window.getCachedTasks() : null;
+    if (!Array.isArray(tasks)) {
+      try {
+        tasks = await ApiClient.getTasks();
+      } catch (err) {
+        console.error(err);
+        tasks = [];
+      }
     }
     const completed = tasks.filter(t => t.status === 'completed').length;
     const remaining = tasks.length - completed;
@@ -660,8 +661,12 @@ class AuthManager {
 
   async initGoogleAuth() {
     try {
-      const config = await ApiClient.getConfig();
-      this.googleClientId = config.googleClientId || window.GOOGLE_CLIENT_ID || '';
+      // Use inline GOOGLE_CLIENT_ID when available to avoid an extra startup API call
+      this.googleClientId = window.GOOGLE_CLIENT_ID || '';
+      if (!this.googleClientId) {
+        const config = await ApiClient.getConfig();
+        this.googleClientId = config.googleClientId || '';
+      }
 
       if (this.googleClientId && window.google && window.google.accounts && window.google.accounts.id) {
         window.google.accounts.id.initialize({

@@ -9,7 +9,9 @@ router.use(auth);
 // GET / - get all tasks for current user
 router.get('/', async (req, res) => {
   try {
-    const tasks = await Task.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const tasks = await Task.find({ userId: req.user.id })
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(tasks);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
@@ -36,34 +38,48 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /:id - update task
+// PUT /:id - update task (single DB round-trip, scoped to req.user.id)
 router.put('/:id', async (req, res) => {
   try {
-    let task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: 'Task not found' });
-    if (task.userId.toString() !== req.user.id) return res.status(401).json({ message: 'Not authorized' });
+    const allowedFields = ['subject', 'title', 'detail', 'dueDate', 'dueTime', 'priority', 'status', 'completedAt'];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
 
-    task = await Task.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      { $set: updates },
+      { new: true }
+    ).lean();
+
+    if (!task) return res.status(404).json({ message: 'Task not found' });
     res.json(task);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
 });
 
-// PATCH /:id/toggle - toggle status
+// PATCH /:id/toggle - toggle status (single atomic DB round-trip)
 router.patch('/:id/toggle', async (req, res) => {
   try {
-    let task = await Task.findById(req.params.id);
+    const now = Date.now();
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      [
+        {
+          $set: {
+            status: { $cond: [{ $eq: ['$status', 'pending'] }, 'completed', 'pending'] },
+            completedAt: { $cond: [{ $eq: ['$status', 'pending'] }, now, null] }
+          }
+        }
+      ],
+      { new: true }
+    ).lean();
+
     if (!task) return res.status(404).json({ message: 'Task not found' });
-    if (task.userId.toString() !== req.user.id) return res.status(401).json({ message: 'Not authorized' });
-
-    const newStatus = task.status === 'pending' ? 'completed' : 'pending';
-    const completedAt = newStatus === 'completed' ? Date.now() : null;
-
-    task.status = newStatus;
-    task.completedAt = completedAt;
-    await task.save();
-
     res.json(task);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
@@ -84,14 +100,15 @@ router.delete('/', async (req, res) => {
   }
 });
 
-// DELETE /:id - delete task
+// DELETE /:id - delete task (single DB round-trip, scoped to req.user.id)
 router.delete('/:id', async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: 'Task not found' });
-    if (task.userId.toString() !== req.user.id) return res.status(401).json({ message: 'Not authorized' });
+    const task = await Task.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user.id
+    }).lean();
 
-    await task.deleteOne();
+    if (!task) return res.status(404).json({ message: 'Task not found' });
     res.json({ message: 'Task removed' });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });

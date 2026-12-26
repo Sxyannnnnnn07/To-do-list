@@ -1,65 +1,64 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const path = require('path');
 const connectDB = require('./config/db');
 
-// Connect to MongoDB
-connectDB();
+// Warm up MongoDB connection on module load (cached across Vercel Serverless invocations)
+connectDB().catch((err) => console.error('Initial DB warmup failed:', err.message));
 
 const app = express();
 
 // Middleware
 app.use(cors());
+app.use(compression());
 app.use(express.json());
+
+// Ensure MongoDB connection is ready before handling API requests
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(503).json({ message: 'Database connection unavailable' });
+  }
+});
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/tasks', require('./routes/tasks'));
 app.use('/api/classroom', require('./routes/classroom'));
 
-// Serve static files — disable cache for JS/CSS/HTML to fix Safari iOS stale cache
-app.use((req, res, next) => {
-  const ext = path.extname(req.path);
-  if (['.js', '.css', '.html'].includes(ext)) {
-    res.set({
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-      'Pragma': 'no-cache',
-      'Expires': '0'
-    });
-  }
-  next();
-});
-app.use(express.static(path.join(__dirname, '../public')));
+// Serve static files with ETag-friendly caching (fixes Safari iOS stale cache without disabling 304)
+app.use(
+  express.static(path.join(__dirname, '../public'), {
+    etag: true,
+    setHeaders: (res, filePath) => {
+      const ext = path.extname(filePath).toLowerCase();
+      if (ext === '.html' || filePath.endsWith('sw.js') || filePath.endsWith('manifest.json')) {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      } else if (['.js', '.css'].includes(ext)) {
+        res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+      } else if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].includes(ext)) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      }
+    }
+  })
+);
 
-// Fall back to index.html — always send fresh, no-cache to fix Safari iOS
+// Fall back to index.html with ETag revalidation
 app.get('*', (req, res) => {
-  res.set({
-    'Cache-Control': 'no-cache, no-store, must-revalidate',
-    'Pragma': 'no-cache',
-    'Expires': '0'
-  });
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-// Start server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, async () => {
-  console.log(`Server running on port ${PORT}`);
-  
-  // One-time cleanup: Remove demo user if it exists
-  try {
-    const User = require('./models/User');
-    const Task = require('./models/Task');
-    const demoUser = await User.findOne({ username: 'demo' });
-    if (demoUser) {
-      await Task.deleteMany({ user: demoUser._id });
-      await User.deleteOne({ _id: demoUser._id });
-      console.log('Demo user and their tasks removed successfully.');
-    }
-  } catch (error) {
-    console.error('Error removing demo user:', error.message);
-  }
-});
+// Start local HTTP server only when executed directly (skipped on Vercel Serverless)
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
 
 module.exports = app;

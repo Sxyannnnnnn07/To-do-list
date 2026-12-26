@@ -61,4 +61,8 @@ const TaskSchema = new mongoose.Schema({
   }
 });
 
+// Compound indexes for fast user task listing and Google Classroom sync lookups
+TaskSchema.index({ userId: 1, createdAt: -1 });
+TaskSchema.index({ userId: 1, classroomWorkId: 1 });
+
 module.exports = mongoose.model('Task', TaskSchema);

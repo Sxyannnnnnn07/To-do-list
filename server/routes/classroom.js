@@ -202,7 +202,8 @@ router.post('/sync', async (req, res) => {
     let updated = 0;
     let skipped = 0;
 
-    // 3. Upsert each assignment strictly scoped to req.user.id
+    // 3. Collect all normalized assignments across courses, then batch-read & bulkWrite (eliminates N+1 queries)
+    const preparedItems = [];
     for (const result of courseResults) {
       if (result.status !== 'fulfilled') continue;
       const { course, courseWork, submissions } = result.value;
@@ -222,62 +223,95 @@ router.post('/sync', async (req, res) => {
 
         const classroomWorkId = `${course.id}_${work.id}`;
         const submission = submissionMap.get(work.id);
-        const isTurnedIn = submission && (submission.state === 'TURNED_IN' || submission.state === 'RETURNED');
+        const isTurnedIn = Boolean(submission && (submission.state === 'TURNED_IN' || submission.state === 'RETURNED'));
         const { dueDate, dueTime } = convertGoogleDueToBangkok(work.dueDate, work.dueTime);
         const priority = computeAutoPriority(dueDate, dueTime, isTurnedIn);
 
-        const cleanDetail = (work.description || '').trim().slice(0, 350);
-        const subjectName = (course.name || 'Google Classroom').trim().slice(0, 80);
-
-        const existing = await Task.findOne({
-          userId: req.user.id,
-          classroomWorkId
+        preparedItems.push({
+          classroomWorkId,
+          subjectName: (course.name || 'Google Classroom').trim().slice(0, 80),
+          title: work.title.trim().slice(0, 140),
+          cleanDetail: (work.description || '').trim().slice(0, 350),
+          dueDate,
+          dueTime,
+          priority,
+          isTurnedIn,
+          alternateLink: work.alternateLink || null
         });
+      }
+    }
 
+    if (preparedItems.length > 0) {
+      const workIds = preparedItems.map(item => item.classroomWorkId);
+      const existingTasks = await Task.find({
+        userId: req.user.id,
+        classroomWorkId: { $in: workIds }
+      }).lean();
+
+      const existingMap = new Map();
+      for (const t of existingTasks) {
+        existingMap.set(t.classroomWorkId, t);
+      }
+
+      const bulkOps = [];
+      const now = Date.now();
+
+      for (const item of preparedItems) {
+        const existing = existingMap.get(item.classroomWorkId);
         if (!existing) {
-          await Task.create({
-            userId: req.user.id,
-            subject: subjectName,
-            title: work.title.trim().slice(0, 140),
-            detail: cleanDetail,
-            dueDate,
-            dueTime,
-            priority,
-            status: isTurnedIn ? 'completed' : 'pending',
-            completedAt: isTurnedIn ? Date.now() : null,
-            source: 'classroom',
-            classroomWorkId,
-            classroomUrl: work.alternateLink || null
+          bulkOps.push({
+            insertOne: {
+              document: {
+                userId: req.user.id,
+                subject: item.subjectName,
+                title: item.title,
+                detail: item.cleanDetail,
+                dueDate: item.dueDate,
+                dueTime: item.dueTime,
+                priority: item.priority,
+                status: item.isTurnedIn ? 'completed' : 'pending',
+                completedAt: item.isTurnedIn ? now : null,
+                source: 'classroom',
+                classroomWorkId: item.classroomWorkId,
+                classroomUrl: item.alternateLink,
+                createdAt: now
+              }
+            }
           });
           added++;
         } else {
-          let changed = false;
-          if (existing.title !== work.title.trim().slice(0, 140)) {
-            existing.title = work.title.trim().slice(0, 140);
-            changed = true;
+          const updateFields = {};
+          if (existing.title !== item.title) {
+            updateFields.title = item.title;
           }
-          if (existing.dueDate !== dueDate || existing.dueTime !== dueTime) {
-            existing.dueDate = dueDate;
-            existing.dueTime = dueTime;
-            changed = true;
+          if (existing.dueDate !== item.dueDate || existing.dueTime !== item.dueTime) {
+            updateFields.dueDate = item.dueDate;
+            updateFields.dueTime = item.dueTime;
           }
-          if (work.alternateLink && existing.classroomUrl !== work.alternateLink) {
-            existing.classroomUrl = work.alternateLink;
-            changed = true;
+          if (item.alternateLink && existing.classroomUrl !== item.alternateLink) {
+            updateFields.classroomUrl = item.alternateLink;
           }
           // Auto-mark completed if student turned it in on Classroom
-          if (isTurnedIn && existing.status !== 'completed') {
-            existing.status = 'completed';
-            existing.completedAt = Date.now();
-            changed = true;
+          if (item.isTurnedIn && existing.status !== 'completed') {
+            updateFields.status = 'completed';
+            updateFields.completedAt = now;
           }
-          if (changed) {
-            await existing.save();
+          if (Object.keys(updateFields).length > 0) {
+            bulkOps.push({
+              updateOne: {
+                filter: { _id: existing._id },
+                update: { $set: updateFields }
+              }
+            });
             updated++;
           } else {
             skipped++;
           }
         }
+      }
+
+      if (bulkOps.length > 0) {
+        await Task.bulkWrite(bulkOps, { ordered: false });
       }
     }
 

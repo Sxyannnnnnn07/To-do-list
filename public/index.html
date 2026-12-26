@@ -6,20 +6,16 @@
   <meta name="theme-color" content="#1E1B4B">
   <meta name="description" content="To Do List - แอปพลิเคชันจดและจัดการการบ้านบนมือถือ ดีไซน์พรีเมียม สบายตา จัดลำดับความสำคัญได้ง่ายๆ">
   <title>To Do List - แอปจัดการการบ้าน</title>
-  <!-- No-cache headers for Safari iOS compatibility -->
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/jpeg" href="icons/logo_v3.jpg">
+  <link rel="icon" type="image/jpeg" href="icons/logo_sm.jpg">
   <link rel="apple-touch-icon" href="icons/logo_v3.jpg">
 
-  <!-- Google Fonts: Prompt (Thai Minimalist Loopless Font) & Outfit -->
+  <!-- Google Fonts: Prompt (Thai Minimalist Loopless Font) & Outfit (only used weights) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -28,7 +24,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261207_ux2">
+  <link rel="stylesheet" href="css/style.css?v=20261226_perf">
 </head>
 <body>
 
@@ -39,7 +35,7 @@
       <!-- Left Brand Showcase (Visible on Desktop >= 900px) -->
       <div class="landing-showcase">
         <div class="showcase-brand">
-          <img src="icons/logo_v3.jpg" alt="Logo" class="showcase-logo">
+          <img src="icons/logo_sm.jpg" alt="Logo" class="showcase-logo" width="44" height="44" decoding="async">
           <span>To Do List</span>
         </div>
         <div class="showcase-main">
@@ -73,7 +69,7 @@
       <div class="landing-card">
         <div class="landing-header">
           <div class="landing-logo-wrapper">
-            <img src="icons/logo_v3.jpg" alt="Logo" class="landing-logo">
+            <img src="icons/logo_sm.jpg" alt="Logo" class="landing-logo" width="64" height="64" decoding="async">
           </div>
           <h1 class="landing-title">To Do List</h1>
           <p class="landing-subtitle">จัดการการบ้านอย่างเป็นระบบ เรียบง่าย เข้าใจง่าย</p>
@@ -169,19 +165,19 @@
               <label class="landing-section-label">เลือกรูปโปรไฟล์</label>
               <div class="avatar-grid-picker" id="landingAvatarPicker">
                 <div class="avatar-picker-item active" data-avatar="icons/clean_avatar_boy.png?v=8">
-                  <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
+                  <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1" loading="lazy" decoding="async">
                 </div>
                 <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
-                  <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
+                  <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2" loading="lazy" decoding="async">
                 </div>
                 <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
-                  <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
+                  <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1" loading="lazy" decoding="async">
                 </div>
                 <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
-                  <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
+                  <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2" loading="lazy" decoding="async">
                 </div>
                 <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
-                  <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
+                  <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3" loading="lazy" decoding="async">
                 </div>
               </div>
             </div>
@@ -200,7 +196,7 @@
     <header class="app-header">
       <div class="header-inner">
         <div class="header-brand">
-          <img src="icons/logo_v3.jpg" alt="Logo" class="brand-logo">
+          <img src="icons/logo_sm.jpg" alt="Logo" class="brand-logo" width="36" height="36" decoding="async">
           <div class="header-brand-text">
             <span class="app-title">To Do List</span>
             <span class="header-subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</span>
@@ -242,7 +238,7 @@
         <section class="progress-section">
           <div class="mobile-brand-header">
             <div class="brand-badge">
-              <img src="icons/logo_v3.jpg" alt="Logo" class="brand-logo" id="brandLogo">
+              <img src="icons/logo_sm.jpg" alt="Logo" class="brand-logo" id="brandLogo" width="36" height="36" decoding="async">
               <h1 class="app-title">To Do List</h1>
             </div>
             <p class="subtitle">วางแผนการบ้านอย่างโปร จัดลำดับความสำคัญได้ง่ายๆ</p>
@@ -617,19 +613,19 @@
             <label class="landing-section-label">เลือกรูปอวตารประจำตัว:</label>
             <div class="avatar-grid-picker" id="modalAvatarPicker">
               <div class="avatar-picker-item active" data-avatar="icons/clean_avatar_boy.png?v=8">
-                <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
+                <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1" loading="lazy" decoding="async">
               </div>
               <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
-                <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
+                <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2" loading="lazy" decoding="async">
               </div>
               <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
-                <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
+                <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1" loading="lazy" decoding="async">
               </div>
               <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
-                <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
+                <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2" loading="lazy" decoding="async">
               </div>
               <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
-                <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
+                <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3" loading="lazy" decoding="async">
               </div>
             </div>
           </div>
@@ -690,19 +686,19 @@
           </div>
           <div class="avatar-grid-picker" id="profileModalAvatarPicker">
             <div class="avatar-picker-item" data-avatar="icons/clean_avatar_boy.png?v=8">
-              <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1">
+              <img src="icons/clean_avatar_boy.png?v=8" alt="Boy 1" loading="lazy" decoding="async">
             </div>
             <div class="avatar-picker-item" data-avatar="icons/avatar_boy_curly.png?v=8">
-              <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2">
+              <img src="icons/avatar_boy_curly.png?v=8" alt="Boy 2" loading="lazy" decoding="async">
             </div>
             <div class="avatar-picker-item" data-avatar="icons/avatar_girl_straight.png?v=8">
-              <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1">
+              <img src="icons/avatar_girl_straight.png?v=8" alt="Girl 1" loading="lazy" decoding="async">
             </div>
             <div class="avatar-picker-item" data-avatar="icons/avatar_girl_short.png?v=8">
-              <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2">
+              <img src="icons/avatar_girl_short.png?v=8" alt="Girl 2" loading="lazy" decoding="async">
             </div>
             <div class="avatar-picker-item" data-avatar="icons/avatar_girl_ponytail.png?v=8">
-              <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3">
+              <img src="icons/avatar_girl_ponytail.png?v=8" alt="Girl 3" loading="lazy" decoding="async">
             </div>
           </div>
         </div>
@@ -971,10 +967,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261207_ux2"></script>
-  <script src="js/auth.js?v=20261207_ux2"></script>
-  <script src="js/sound.js?v=20261207_ux2"></script>
-  <script src="js/confetti.js?v=20261207_ux2"></script>
-  <script src="js/app.js?v=20261207_ux2"></script>
+  <script src="js/api.js?v=20261226_perf"></script>
+  <script src="js/auth.js?v=20261226_perf"></script>
+  <script src="js/sound.js?v=20261226_perf"></script>
+  <script src="js/confetti.js?v=20261226_perf"></script>
+  <script src="js/app.js?v=20261226_perf"></script>
 </body>
 </html>

@@ -14,6 +14,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isCompletedSectionExpanded = false;
   const pendingDeletes = new Map(); // taskId -> { task, timerId }
 
+  // Local Task Cache (Stale-While-Revalidate for instant 0ms first render)
+  function getTasksCacheKey(user) {
+    if (!user) return null;
+    const uid = user.id || user._id || user.username;
+    return uid ? `todo_tasks_cache_${uid}` : null;
+  }
+
+  function readTasksCache(user) {
+    const key = getTasksCacheKey(user);
+    if (!key) return null;
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeTasksCache(user, tasks) {
+    const key = getTasksCacheKey(user);
+    if (!key || !Array.isArray(tasks)) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(tasks));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  // Expose in-memory tasks to auth.js (e.g., Profile Modal opens instantly with 0 API calls)
+  window.getCachedTasks = () => lastLoadedTasks;
+
   // Crisp Reusable SVG Icons (Zero Emojis)
   const SVG_ICONS = {
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -47,23 +80,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   let lockedScrollY = 0;
   let modalTouchStartY = 0;
 
-  function syncModalScrollLock() {
-    const anyActive = Boolean(document.querySelector('.modal-overlay.active'));
-    if (anyActive && !isModalScrollLocked) {
-      lockedScrollY = window.scrollY || window.pageYOffset || 0;
-      isModalScrollLocked = true;
-      document.documentElement.classList.add('modal-open');
-      document.body.classList.add('modal-open');
-      document.body.style.top = `-${lockedScrollY}px`;
-    } else if (!anyActive && isModalScrollLocked) {
-      isModalScrollLocked = false;
-      document.documentElement.classList.remove('modal-open');
-      document.body.classList.remove('modal-open');
-      document.body.style.top = '';
-      window.scrollTo(0, lockedScrollY);
-    }
-  }
-
   const MODAL_INNER_SCROLL_SELECTOR = '.course-picker-list, .detail-desc-box, .user-cards-grid, .custom-subject-suggestions, .modal-form-compact, .profile-modal-body, textarea';
 
   function getActiveModalScrollable(target) {
@@ -77,8 +93,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return null;
   }
 
-  document.addEventListener('wheel', (e) => {
-    if (!isModalScrollLocked) return;
+  function handleModalWheel(e) {
     const scrollable = getActiveModalScrollable(e.target);
     if (!scrollable) {
       e.preventDefault();
@@ -89,15 +104,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (atTop || atBottom) {
       e.preventDefault();
     }
-  }, { passive: false });
+  }
 
-  document.addEventListener('touchstart', (e) => {
-    if (!isModalScrollLocked || !e.touches || e.touches.length === 0) return;
+  function handleModalTouchStart(e) {
+    if (!e.touches || e.touches.length === 0) return;
     modalTouchStartY = e.touches[0].clientY;
-  }, { passive: true });
+  }
 
-  document.addEventListener('touchmove', (e) => {
-    if (!isModalScrollLocked || !e.touches || e.touches.length === 0) return;
+  function handleModalTouchMove(e) {
+    if (!e.touches || e.touches.length === 0) return;
     const scrollable = getActiveModalScrollable(e.target);
     if (!scrollable) {
       e.preventDefault();
@@ -109,10 +124,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (atTop || atBottom) {
       e.preventDefault();
     }
-  }, { passive: false });
+  }
 
-  document.addEventListener('keydown', (e) => {
-    if (!isModalScrollLocked) return;
+  function handleModalKeydown(e) {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
     if (!isEditable && [' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -124,7 +138,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         activeModals[activeModals.length - 1].classList.remove('active');
       }
     }
-  });
+  }
+
+  // Attach non-passive scroll blockers ONLY while a modal is active to avoid scroll jank on mobile/desktop
+  function syncModalScrollLock() {
+    const anyActive = Boolean(document.querySelector('.modal-overlay.active'));
+    if (anyActive && !isModalScrollLocked) {
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      isModalScrollLocked = true;
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+      document.body.style.top = `-${lockedScrollY}px`;
+      document.addEventListener('wheel', handleModalWheel, { passive: false });
+      document.addEventListener('touchstart', handleModalTouchStart, { passive: true });
+      document.addEventListener('touchmove', handleModalTouchMove, { passive: false });
+      document.addEventListener('keydown', handleModalKeydown);
+    } else if (!anyActive && isModalScrollLocked) {
+      isModalScrollLocked = false;
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      document.removeEventListener('wheel', handleModalWheel);
+      document.removeEventListener('touchstart', handleModalTouchStart);
+      document.removeEventListener('touchmove', handleModalTouchMove);
+      document.removeEventListener('keydown', handleModalKeydown);
+      window.scrollTo(0, lockedScrollY);
+    }
+  }
 
   const modalObserver = new MutationObserver(syncModalScrollLock);
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
@@ -232,8 +272,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const confetti = new ConfettiEngine('confettiCanvas');
   const authManager = new AuthManager((newUser) => {
     currentUser = newUser;
+    lastLoadedTasks = [];
+    selectedSubjects.clear();
     refreshClassroomAccess();
-    renderTasks();
+    if (newUser) {
+      renderTasks({ useCacheFirst: true });
+    }
   });
 
   // DOM Elements
@@ -653,33 +697,45 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       try {
-        for (let i = 0; i < total; i++) {
-          const course = chosenCourses[i];
-          const startPct = Math.round(5 + (i / total) * 88);
-          showSyncToast({
-            title: `กำลังซิงค์ข้อมูล (${i + 1}/${total} วิชา)`,
-            sub: course.name,
-            percent: startPct,
-            state: 'syncing'
-          });
+        const CONCURRENCY = 3;
+        let completedCourses = 0;
+        let nextIndex = 0;
 
-          try {
-            const res = await ApiClient.syncClassroom(token, { id: course.id, name: course.name });
-            totalAdded += res.added || 0;
-            totalUpdated += res.updated || 0;
-          } catch (courseErr) {
-            console.error(`Failed syncing course ${course.name}:`, courseErr);
-            failedCount++;
+        async function worker() {
+          while (nextIndex < total) {
+            const idx = nextIndex++;
+            const course = chosenCourses[idx];
+            showSyncToast({
+              title: `กำลังซิงค์ข้อมูล (${completedCourses + 1}/${total} วิชา)`,
+              sub: course.name,
+              percent: Math.round(5 + (completedCourses / total) * 88),
+              state: 'syncing'
+            });
+
+            try {
+              const res = await ApiClient.syncClassroom(token, { id: course.id, name: course.name });
+              totalAdded += res.added || 0;
+              totalUpdated += res.updated || 0;
+            } catch (courseErr) {
+              console.error(`Failed syncing course ${course.name}:`, courseErr);
+              failedCount++;
+            }
+
+            completedCourses++;
+            showSyncToast({
+              title: `กำลังซิงค์ข้อมูล (${completedCourses}/${total} วิชา)`,
+              sub: course.name,
+              percent: Math.round(5 + (completedCourses / total) * 88),
+              state: 'syncing'
+            });
           }
-
-          const endPct = Math.round(5 + ((i + 1) / total) * 88);
-          showSyncToast({
-            title: `กำลังซิงค์ข้อมูล (${i + 1}/${total} วิชา)`,
-            sub: course.name,
-            percent: endPct,
-            state: 'syncing'
-          });
         }
+
+        const workers = [];
+        for (let w = 0; w < Math.min(CONCURRENCY, total); w++) {
+          workers.push(worker());
+        }
+        await Promise.all(workers);
 
         showSyncToast({
           title: 'กำลังอัปเดตหน้าจอ...',
@@ -688,7 +744,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           state: 'syncing'
         });
 
-        await renderTasks();
+        await renderTasks({ useCacheFirst: false });
 
         showSyncToast({
           title: 'ซิงค์ Google Classroom เสร็จสมบูรณ์!',
@@ -716,9 +772,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       wrappers.forEach(el => el.classList.add('hidden'));
       return;
     }
+    const uid = currentUser.id || currentUser._id || currentUser.username;
+    const cacheKey = `todo_classroom_allowed_${uid}`;
+    const cachedVal = sessionStorage.getItem(cacheKey);
+    if (cachedVal !== null) {
+      const allowed = cachedVal === '1';
+      wrappers.forEach(el => el.classList.toggle('hidden', !allowed));
+      return;
+    }
+
     const status = await ApiClient.getClassroomStatus();
+    const allowed = Boolean(status && status.allowed);
+    sessionStorage.setItem(cacheKey, allowed ? '1' : '0');
     wrappers.forEach(el => {
-      el.classList.toggle('hidden', !status.allowed);
+      el.classList.toggle('hidden', !allowed);
     });
   }
 
@@ -1026,21 +1093,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   });
 
-  // Search Bar
+  // Search Bar (debounced in-memory filter — zero API calls)
+  let searchDebounceTimer = null;
   searchInputEl.addEventListener('input', (e) => {
     searchQuery = e.target.value.trim().toLowerCase();
     clearSearchBtnEl.hidden = searchQuery === '';
-    renderTasks();
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      renderTasksFromCache();
+    }, 100);
   });
 
   clearSearchBtnEl.addEventListener('click', () => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
     searchInputEl.value = '';
     searchQuery = '';
     clearSearchBtnEl.hidden = true;
-    renderTasks();
+    renderTasksFromCache();
   });
 
-  // Filter Pills
+  // Filter Pills (in-memory filter — zero API calls)
   filterPillsEl.addEventListener('click', (e) => {
     const pill = e.target.closest('.pill');
     if (!pill) return;
@@ -1048,13 +1120,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     filterPillsEl.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
     pill.classList.add('active');
     currentFilter = pill.dataset.filter || 'all';
-    renderTasks();
+    renderTasksFromCache();
   });
 
-  // Sort Select
+  // Sort Select (in-memory sort — zero API calls)
   sortSelectEl.addEventListener('change', (e) => {
     currentSort = e.target.value;
-    renderTasks();
+    renderTasksFromCache();
   });
 
 
@@ -1116,7 +1188,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         window.hasPlayedVictoryToday = false;
         closeResetModal();
-        await renderTasks();
+        lastLoadedTasks = [];
+        writeTasksCache(currentUser, lastLoadedTasks);
+        renderTasksFromCache();
         showActionToast({ message: 'ล้างข้อมูลการบ้านทั้งหมดเรียบร้อยแล้ว', duration: 3200 });
       } catch (err) {
         showActionToast({ message: 'เกิดข้อผิดพลาดในการล้างข้อมูล: ' + err.message, duration: 4000 });
@@ -1165,14 +1239,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     const editingId = taskIdInput.value;
     try {
       if (editingId) {
-        await ApiClient.updateTask(editingId, taskData);
+        const updatedTask = await ApiClient.updateTask(editingId, taskData);
+        const idx = lastLoadedTasks.findIndex(t => (t._id || t.id) === editingId);
+        if (idx !== -1 && updatedTask) {
+          lastLoadedTasks[idx] = updatedTask;
+        } else if (updatedTask) {
+          lastLoadedTasks.unshift(updatedTask);
+        }
+        writeTasksCache(currentUser, lastLoadedTasks);
+        closeModal();
+        renderTasksFromCache();
         showActionToast({ message: 'บันทึกการแก้ไขงานเรียบร้อยแล้ว', duration: 3000 });
       } else {
-        await ApiClient.addTask(taskData);
+        const createdTask = await ApiClient.addTask(taskData);
+        if (createdTask) {
+          lastLoadedTasks.unshift(createdTask);
+        }
+        writeTasksCache(currentUser, lastLoadedTasks);
+        closeModal();
+        renderTasksFromCache();
         showActionToast({ message: 'เพิ่มงานใหม่เรียบร้อยแล้ว', duration: 3000 });
       }
-      closeModal();
-      await renderTasks();
     } catch (err) {
       showActionToast({ message: 'บันทึกงานไม่สำเร็จ: ' + err.message, duration: 4000 });
     }
@@ -1350,42 +1437,62 @@ document.addEventListener('DOMContentLoaded', async () => {
     taskDetailModalEl.classList.add('active');
   }
 
-  async function handleToggleTaskWithUndo(taskId) {
+  async function applyOptimisticToggle(taskId, { showUndo = true } = {}) {
+    const task = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
+    if (!task) return;
+
+    const prevStatus = task.status;
+    const prevCompletedAt = task.completedAt;
+    const markedDone = prevStatus !== 'completed';
+
+    // 1. Update UI immediately (0ms optimistic update)
+    task.status = markedDone ? 'completed' : 'pending';
+    task.completedAt = markedDone ? Date.now() : null;
+    writeTasksCache(currentUser, lastLoadedTasks);
+
+    if (markedDone) {
+      window.soundEngine.playTaskComplete();
+      confetti.fire();
+    } else {
+      window.soundEngine.playTaskUncomplete();
+    }
+
+    renderTasksFromCache();
+    if (activeDetailTaskId === taskId) {
+      openTaskDetailModal(task);
+    }
+
+    if (showUndo) {
+      showActionToast({
+        message: markedDone ? 'ทำเครื่องหมายว่าเสร็จแล้ว' : 'ย้ายกลับเป็นงานค้างแล้ว',
+        undoLabel: 'เลิกทำ',
+        duration: 5000,
+        onUndo: () => applyOptimisticToggle(taskId, { showUndo: false })
+      });
+    }
+
+    // 2. Persist to server in background; revert only if request fails
     try {
       const updated = await ApiClient.toggleTaskStatus(taskId);
       if (updated) {
-        const markedDone = updated.status === 'completed';
-        if (markedDone) {
-          window.soundEngine.playTaskComplete();
-          confetti.fire();
-        } else {
-          window.soundEngine.playTaskUncomplete();
-        }
-        await renderTasks();
-
-        // Update detail modal if currently viewing this task
-        if (activeDetailTaskId === taskId) {
-          const fresh = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
-          if (fresh) openTaskDetailModal(fresh);
-        }
-
-        showActionToast({
-          message: markedDone ? 'ทำเครื่องหมายว่าเสร็จแล้ว' : 'ย้ายกลับเป็นงานค้างแล้ว',
-          undoLabel: 'เลิกทำ',
-          duration: 5000,
-          onUndo: async () => {
-            await ApiClient.toggleTaskStatus(taskId);
-            await renderTasks();
-            if (activeDetailTaskId === taskId) {
-              const reverted = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
-              if (reverted) openTaskDetailModal(reverted);
-            }
-          }
-        });
+        task.status = updated.status;
+        task.completedAt = updated.completedAt;
+        writeTasksCache(currentUser, lastLoadedTasks);
       }
     } catch (err) {
-      showActionToast({ message: 'ไม่สามารถเปลี่ยนสถานะงานได้', duration: 3500 });
+      task.status = prevStatus;
+      task.completedAt = prevCompletedAt;
+      writeTasksCache(currentUser, lastLoadedTasks);
+      renderTasksFromCache();
+      if (activeDetailTaskId === taskId) {
+        openTaskDetailModal(task);
+      }
+      showActionToast({ message: 'ไม่สามารถเปลี่ยนสถานะงานได้ กรุณาลองใหม่', duration: 3500 });
     }
+  }
+
+  function handleToggleTaskWithUndo(taskId) {
+    applyOptimisticToggle(taskId, { showUndo: true });
   }
 
   function handleDeleteTaskWithUndo(taskId) {
@@ -1399,6 +1506,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Optimistically remove from UI immediately
     lastLoadedTasks.splice(idx, 1);
+    writeTasksCache(currentUser, lastLoadedTasks);
     renderTasksFromCache();
 
     const timerId = setTimeout(async () => {
@@ -1408,6 +1516,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       } catch (err) {
         console.error('Delete failed:', err);
         lastLoadedTasks.push(removedTask);
+        writeTasksCache(currentUser, lastLoadedTasks);
         renderTasksFromCache();
         showActionToast({ message: 'ลบงานไม่สำเร็จ กรุณาลองใหม่', duration: 3500 });
       }
@@ -1426,6 +1535,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           clearTimeout(pending.timerId);
           pendingDeletes.delete(taskId);
           lastLoadedTasks.push(pending.task);
+          writeTasksCache(currentUser, lastLoadedTasks);
           renderTasksFromCache();
           showActionToast({ message: 'กู้คืนงานเรียบร้อยแล้ว', duration: 2500 });
         }
@@ -1455,10 +1565,67 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Tasks Renderer & Time-Horizon Grouping
   // --------------------------------------------------------------------------
 
-  async function renderTasks() {
+  // Single delegated click listener on taskListEl (replaces 4*N per-card listeners on every render)
+  if (taskListEl) {
+    taskListEl.addEventListener('click', (e) => {
+      const collapseBtn = e.target.closest('#toggleCompletedSectionBtn');
+      if (collapseBtn) {
+        const completedGrid = document.getElementById('completedTasksGrid');
+        if (completedGrid) {
+          isCompletedSectionExpanded = !isCompletedSectionExpanded;
+          collapseBtn.setAttribute('aria-expanded', String(isCompletedSectionExpanded));
+          completedGrid.classList.toggle('hidden', !isCompletedSectionExpanded);
+          const labelSpan = collapseBtn.querySelector('.completed-collapse-chevron span');
+          if (labelSpan) labelSpan.textContent = isCompletedSectionExpanded ? 'ซ่อนรายการ' : 'คลิกเพื่อดู';
+        }
+        return;
+      }
+
+      if (e.target.closest('.classroom-link-btn')) {
+        return;
+      }
+
+      const card = e.target.closest('.task-card');
+      if (!card) return;
+      const taskId = card.dataset.id;
+      if (!taskId) return;
+
+      if (e.target.closest('.task-checkbox')) {
+        handleToggleTaskWithUndo(taskId);
+        return;
+      }
+
+      if (e.target.closest('.edit-btn')) {
+        const targetTask = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
+        if (targetTask) openModalForEdit(targetTask);
+        return;
+      }
+
+      if (e.target.closest('.delete-btn')) {
+        handleDeleteTaskWithUndo(taskId);
+        return;
+      }
+
+      const targetTask = lastLoadedTasks.find(t => (t._id || t.id) === taskId);
+      if (targetTask) openTaskDetailModal(targetTask);
+    });
+  }
+
+  async function renderTasks({ useCacheFirst = true } = {}) {
     if (!currentUser) {
       authManager.openModal();
       return;
+    }
+
+    // Stale-While-Revalidate: paint cached tasks immediately on first load
+    let cachedSignature = null;
+    if (useCacheFirst && lastLoadedTasks.length === 0) {
+      const cached = readTasksCache(currentUser);
+      if (cached) {
+        lastLoadedTasks = cached.filter(t => !pendingDeletes.has(t._id || t.id));
+        cachedSignature = JSON.stringify(lastLoadedTasks);
+        renderTasksFromCache();
+      }
     }
 
     let allTasks = [];
@@ -1466,10 +1633,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       allTasks = await ApiClient.getTasks();
     } catch (err) {
       console.error('Failed to load tasks', err);
+      return;
     }
 
     // Exclude any tasks currently in the 5-second Undo soft-delete grace window
-    lastLoadedTasks = allTasks.filter(t => !pendingDeletes.has(t._id || t.id));
+    const freshTasks = allTasks.filter(t => !pendingDeletes.has(t._id || t.id));
+    writeTasksCache(currentUser, freshTasks);
+
+    // Skip redundant DOM re-render if fresh data matches what was already painted from cache
+    if (cachedSignature !== null && JSON.stringify(freshTasks) === cachedSignature) {
+      lastLoadedTasks = freshTasks;
+      return;
+    }
+
+    lastLoadedTasks = freshTasks;
     renderTasksFromCache();
   }
 
@@ -1616,53 +1793,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     taskListEl.innerHTML = groupsHTML;
-
-    // Bind collapsible completed section toggle
-    const collapseBtn = document.getElementById('toggleCompletedSectionBtn');
-    const completedGrid = document.getElementById('completedTasksGrid');
-    if (collapseBtn && completedGrid) {
-      collapseBtn.addEventListener('click', () => {
-        isCompletedSectionExpanded = !isCompletedSectionExpanded;
-        collapseBtn.setAttribute('aria-expanded', String(isCompletedSectionExpanded));
-        completedGrid.classList.toggle('hidden', !isCompletedSectionExpanded);
-        const labelSpan = collapseBtn.querySelector('.completed-collapse-chevron span');
-        if (labelSpan) labelSpan.textContent = isCompletedSectionExpanded ? 'ซ่อนรายการ' : 'คลิกเพื่อดู';
-      });
-    }
-
-    // Attach Event Listeners to Cards
-    taskListEl.querySelectorAll('.task-card').forEach(card => {
-      const taskId = card.dataset.id;
-      const checkbox = card.querySelector('.task-checkbox');
-      const editBtn = card.querySelector('.edit-btn');
-      const deleteBtn = card.querySelector('.delete-btn');
-      const classroomLink = card.querySelector('.classroom-link-btn');
-
-      if (classroomLink) {
-        classroomLink.addEventListener('click', (e) => e.stopPropagation());
-      }
-
-      card.addEventListener('click', () => {
-        const targetTask = allTasks.find(t => (t._id || t.id) === taskId);
-        if (targetTask) openTaskDetailModal(targetTask);
-      });
-
-      checkbox.addEventListener('click', (e) => {
-        e.stopPropagation();
-        handleToggleTaskWithUndo(taskId);
-      });
-
-      editBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetTask = allTasks.find(t => (t._id || t.id) === taskId);
-        if (targetTask) openModalForEdit(targetTask);
-      });
-
-      deleteBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        handleDeleteTaskWithUndo(taskId);
-      });
-    });
   }
 
   function sortTasks(tasks, mode) {
