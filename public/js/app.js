@@ -729,6 +729,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openCoursePickerModal(courses) {
     classroomCourses = courses || [];
     const starredSet = getStarredCourseIds();
+    // Auto-migrate existing localStorage starred courses to MongoDB if DB list is still empty
+    if (classroomState.connected && (!classroomState.starredCourses || classroomState.starredCourses.length === 0) && starredSet.size > 0) {
+      saveStarredCourseIds(starredSet);
+    }
     // Pre-select starred courses if any exist (user can freely adjust every time)
     selectedCourseIds = new Set(
       classroomCourses.filter(c => starredSet.has(c.id)).map(c => c.id)
@@ -784,6 +788,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       const chosenCourses = classroomCourses.filter(c => selectedCourseIds.has(c.id));
       const canUseStoredToken = classroomState.connected && classroomState.autoSyncSupported;
       if (chosenCourses.length === 0 || (!classroomAccessToken && !canUseStoredToken)) return;
+
+      // Always ensure Auto-Sync has saved courses in MongoDB when starting sync
+      if (canUseStoredToken) {
+        const currentStarredSet = getStarredCourseIds();
+        const coursesToPersist = currentStarredSet.size > 0
+          ? classroomCourses.filter(c => currentStarredSet.has(c.id))
+          : chosenCourses;
+        const persistIds = new Set(coursesToPersist.map(c => c.id));
+        saveStarredCourseIds(persistIds);
+      }
 
       const token = classroomAccessToken || null;
       closeCoursePickerModal();

@@ -2,16 +2,16 @@
  * Service Worker - PWA Offline Capabilities & Fast Static Caching
  */
 
-const CACHE_NAME = 'todo-list-v16';
+const CACHE_NAME = 'todo-list-v17';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css?v=20261226_ux3',
-  './js/api.js?v=20261226_ux3',
-  './js/auth.js?v=20261226_ux3',
-  './js/sound.js?v=20261226_ux3',
-  './js/confetti.js?v=20261226_ux3',
-  './js/app.js?v=20261226_ux3',
+  './js/api.js?v=20261227_ux4',
+  './js/auth.js?v=20261227_ux4',
+  './js/sound.js?v=20261227_ux4',
+  './js/confetti.js?v=20261227_ux4',
+  './js/app.js?v=20261227_ux4',
   './manifest.json',
   './icons/logo_sm.jpg',
   './icons/logo_v3.jpg',
