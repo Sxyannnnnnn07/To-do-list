@@ -24,7 +24,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261226_ux3">
+  <link rel="stylesheet" href="css/style.css?v=20261227_ux5">
 </head>
 <body>
 
@@ -849,47 +849,57 @@
     </div>
   </div>
 
-  <!-- Modal 5: Google Classroom Course Picker Modal (Single-view fixed header & footer) -->
+  <!-- Modal 5: Google Classroom Course Picker Modal (Wide Horizontal Landscape Layout) -->
   <div class="modal-overlay" id="classroomCourseModal" tabindex="-1">
     <div class="modal-content mobile-sheet modal-course-picker">
       <div class="modal-header">
-        <div>
-          <h3>เลือกวิชาที่จะซิงค์จาก Classroom</h3>
-          <p class="modal-subtext">
-            กดไอคอนดาว
-            <svg class="inline-star-svg" width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            เพื่อปักหมุดวิชาที่เรียนเทอมนี้ไว้ด้านบน
-          </p>
+        <div class="modal-title-group">
+          <span class="modal-title-icon modal-title-icon-classroom">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <div>
+            <h3>เลือกวิชาที่จะซิงค์จาก Classroom</h3>
+            <p class="modal-subtext">
+              กดไอคอนดาว
+              <svg class="inline-star-svg" width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              เพื่อปักหมุดวิชาที่เรียนเทอมนี้ไว้ด้านบนและซิงค์อัตโนมัติ
+            </p>
+          </div>
         </div>
         <button type="button" class="close-btn" id="closeCourseModalBtn" aria-label="ปิดหน้าต่าง">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body course-picker-body">
-        <div class="course-search-box">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="courseSearchInput" placeholder="ค้นหาชื่อวิชา..." autocomplete="off">
-        </div>
-
-        <div class="course-quick-actions">
-          <div class="course-quick-btns">
-            <button type="button" class="btn-chip" id="selectStarredCoursesBtn">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span>เลือกวิชาติดดาว</span>
-            </button>
-            <button type="button" class="btn-chip" id="selectAllCoursesBtn">เลือกทั้งหมด</button>
-            <button type="button" class="btn-chip" id="clearAllCoursesBtn">ล้างที่เลือก</button>
+        <div class="course-picker-toolbar">
+          <div class="course-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="courseSearchInput" placeholder="ค้นหาชื่อวิชา หรือรหัสวิชา..." autocomplete="off">
           </div>
-          <span class="course-selected-count" id="courseSelectedCount">เลือกแล้ว 0 วิชา</span>
+
+          <div class="course-quick-actions">
+            <div class="course-quick-btns">
+              <button type="button" class="btn-chip" id="selectStarredCoursesBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>เลือกวิชาติดดาว</span>
+              </button>
+              <button type="button" class="btn-chip" id="selectAllCoursesBtn">เลือกทั้งหมด</button>
+              <button type="button" class="btn-chip" id="clearAllCoursesBtn">ล้างที่เลือก</button>
+            </div>
+            <span class="course-selected-count" id="courseSelectedCount">เลือกแล้ว 0 วิชา</span>
+          </div>
         </div>
 
         <div class="course-picker-list" id="coursePickerList">
-          <!-- Dynamic 2 Sections: Starred Favorites & All Courses -->
+          <!-- Dynamic 2 Sections: Starred Favorites & All Courses (2-Col Grid on Desktop) -->
         </div>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="cancelCourseSyncBtn">ยกเลิก</button>
-          <button type="button" class="btn btn-primary" id="startClassroomSyncBtn" disabled>เริ่มซิงค์ (0 วิชา)</button>
+        <div class="modal-footer course-picker-footer">
+          <span class="course-footer-hint">วิชาที่ติดดาวจะซิงค์อัตโนมัติในพื้นหลังทุก 15 นาที</span>
+          <div class="course-footer-btns">
+            <button type="button" class="btn btn-secondary" id="cancelCourseSyncBtn">ยกเลิก</button>
+            <button type="button" class="btn btn-primary" id="startClassroomSyncBtn" disabled>เริ่มซิงค์ (0 วิชา)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -998,10 +1008,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261227_ux4"></script>
-  <script src="js/auth.js?v=20261227_ux4"></script>
-  <script src="js/sound.js?v=20261227_ux4"></script>
-  <script src="js/confetti.js?v=20261227_ux4"></script>
-  <script src="js/app.js?v=20261227_ux4"></script>
+  <script src="js/api.js?v=20261227_ux5"></script>
+  <script src="js/auth.js?v=20261227_ux5"></script>
+  <script src="js/sound.js?v=20261227_ux5"></script>
+  <script src="js/confetti.js?v=20261227_ux5"></script>
+  <script src="js/app.js?v=20261227_ux5"></script>
 </body>
 </html>

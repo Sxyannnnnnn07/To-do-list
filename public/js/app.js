@@ -648,10 +648,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const buildRow = (course, isStarred) => {
       const isChecked = selectedCourseIds.has(course.id);
+      const cIdx = getSubjectColorIndex(course.name);
       return `
         <div class="course-item-row ${isChecked ? 'selected' : ''}" data-course-id="${escapeHtml(course.id)}">
           <label class="course-item-label">
             <input type="checkbox" class="course-checkbox" value="${escapeHtml(course.id)}" ${isChecked ? 'checked' : ''}>
+            <span class="subj-dot subj-dot-${cIdx}" aria-hidden="true"></span>
             <div class="course-item-info">
               <span class="course-item-name" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</span>
               ${course.section ? `<span class="course-item-section">${escapeHtml(course.section)}</span>` : ''}
@@ -668,10 +670,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="course-section">
         <div class="course-section-header">
           <span class="course-section-label"><span style="color:#F59E0B;display:inline-flex;">${SVG_ICONS.starFilled}</span> วิชาติดดาว (รายการโปรด)</span>
-          <span>${starredCourses.length} วิชา</span>
+          <span class="course-section-pill">${starredCourses.length} วิชา</span>
         </div>
         ${starredCourses.length > 0
-          ? starredCourses.map(c => buildRow(c, true)).join('')
+          ? `<div class="course-section-grid">${starredCourses.map(c => buildRow(c, true)).join('')}</div>`
           : `<div class="course-section-empty">ยังไม่มีวิชาติดดาว — กดไอคอนดาว ${SVG_ICONS.starInline} ด้านขวาของวิชาที่เรียนเทอมนี้เพื่อปักหมุดไว้ด้านบน</div>`}
       </div>
     `;
@@ -680,10 +682,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="course-section">
         <div class="course-section-header">
           <span class="course-section-label">${SVG_ICONS.book} วิชาทั้งหมด</span>
-          <span>${otherCourses.length} วิชา</span>
+          <span class="course-section-pill">${otherCourses.length} วิชา</span>
         </div>
         ${otherCourses.length > 0
-          ? otherCourses.map(c => buildRow(c, false)).join('')
+          ? `<div class="course-section-grid">${otherCourses.map(c => buildRow(c, false)).join('')}</div>`
           : '<div class="course-section-empty">ไม่พบรายวิชาเพิ่มเติม</div>'}
       </div>
     `;
