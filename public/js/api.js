@@ -76,7 +76,11 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || errorData.message || `API error: ${response.status}`);
+      const err = new Error(errorData.error || errorData.message || `API error: ${response.status}`);
+      err.status = response.status;
+      err.needsReconnect = Boolean(errorData.needsReconnect);
+      err.code = errorData.code || null;
+      throw err;
     }
 
     return response.json();
@@ -213,15 +217,38 @@ class ApiClient {
     }
   }
 
-  static async getClassroomCourses(accessToken) {
-    return this._fetch('/classroom/courses', {
+  static async connectClassroom(code) {
+    return this._fetch('/classroom/connect', {
       method: 'POST',
-      body: JSON.stringify({ accessToken })
+      body: JSON.stringify({ code })
     });
   }
 
-  static async syncClassroom(accessToken, course = null) {
-    const body = course ? { accessToken, course } : { accessToken };
+  static async updateClassroomSettings(settings) {
+    return this._fetch('/classroom/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings)
+    });
+  }
+
+  static async getClassroomCourses(accessToken = null) {
+    return this._fetch('/classroom/courses', {
+      method: 'POST',
+      body: JSON.stringify(accessToken ? { accessToken } : {})
+    });
+  }
+
+  static async autoSyncClassroom(courses = null) {
+    return this._fetch('/classroom/auto-sync', {
+      method: 'POST',
+      body: JSON.stringify(courses ? { courses } : {})
+    });
+  }
+
+  static async syncClassroom(accessToken = null, course = null) {
+    const body = {};
+    if (accessToken) body.accessToken = accessToken;
+    if (course) body.course = course;
     return this._fetch('/classroom/sync', {
       method: 'POST',
       body: JSON.stringify(body)

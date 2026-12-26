@@ -24,7 +24,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20261226_perf">
+  <link rel="stylesheet" href="css/style.css?v=20261226_ux3">
 </head>
 <body>
 
@@ -256,18 +256,18 @@
               <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
             </div>
             <div class="progress-mini-stats">
-              <span class="mini-stat-chip" id="miniStatOverdueChip">
+              <button type="button" class="mini-stat-chip mini-stat-btn" id="miniStatOverdueChip" title="คลิกเพื่อดูงานด่วนและเลยกำหนด">
                 <span class="mini-dot dot-overdue"></span>
                 เลยกำหนด <strong id="statOverdueCount">0</strong>
-              </span>
+              </button>
               <span class="mini-stat-chip">
                 <span class="mini-dot dot-week"></span>
                 สัปดาห์นี้ <strong id="statWeekCount">0</strong>
               </span>
-              <span class="mini-stat-chip">
+              <button type="button" class="mini-stat-chip mini-stat-btn" id="miniStatDoneChip" title="คลิกเพื่อดูงานที่ทำเสร็จแล้ว">
                 <span class="mini-dot dot-done"></span>
                 เสร็จแล้ว <strong id="statDoneCount">0</strong>
-              </span>
+              </button>
             </div>
           </div>
         </section>
@@ -305,12 +305,30 @@
           </button>
         </div>
 
-        <!-- Owner-Only Google Classroom Sync (Hidden unless allowed by server) -->
+        <!-- Owner-Only Google Classroom Auto-Sync Card (Hidden unless allowed by server) -->
         <div class="sidebar-classroom-box classroom-sync-wrapper hidden">
-          <button type="button" class="btn-classroom-sync js-sync-classroom" title="ดึงรายการการบ้านจาก Google Classroom (อ่านอย่างเดียว)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-            <span class="sync-btn-text">ซิงค์ Google Classroom</span>
-          </button>
+          <div class="classroom-card">
+            <div class="classroom-card-top">
+              <div class="classroom-card-title">
+                <span class="classroom-status-dot" id="classroomStatusDot"></span>
+                <span>Google Classroom</span>
+              </div>
+              <label class="auto-sync-switch hidden" id="classroomAutoSyncWrap" title="เปิด/ปิด การซิงค์วิชาติดดาวอัตโนมัติทุก 15 นาที">
+                <input type="checkbox" id="classroomAutoSyncToggle">
+                <span class="auto-sync-slider"></span>
+              </label>
+            </div>
+            <div class="classroom-meta-text" id="classroomSyncMetaText">เชื่อมต่อครั้งเดียวเพื่อซิงค์อัตโนมัติ</div>
+            <div class="classroom-card-actions">
+              <button type="button" class="btn-classroom-sync js-sync-classroom" title="ซิงค์รายการการบ้านจาก Google Classroom">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span class="sync-btn-text">ซิงค์ Google Classroom</span>
+              </button>
+              <button type="button" class="btn-classroom-manage js-manage-classroom-courses hidden" title="จัดการวิชาติดดาวที่จะซิงค์อัตโนมัติ" aria-label="จัดการวิชาติดดาว">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Sidebar Reset All Data Card (Visible on Desktop) -->
@@ -331,6 +349,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </span>
             <input type="text" id="searchInput" placeholder="ค้นหาชื่องาน หรือรายวิชา..." aria-label="ค้นหาการบ้าน" autocomplete="off" autocorrect="off" spellcheck="false">
+            <kbd class="search-kbd-hint" id="searchKbdHint" title="กด / เพื่อค้นหาด่วน">/</kbd>
             <button type="button" class="clear-search" id="clearSearchBtn" aria-label="ล้างคำค้นหา" hidden>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -351,6 +370,9 @@
               <button type="button" class="btn-classroom-inline js-sync-classroom classroom-sync-wrapper hidden" title="ซิงค์จาก Google Classroom">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                 <span class="sync-btn-text">ซิงค์ Classroom</span>
+              </button>
+              <button type="button" class="btn-classroom-manage-inline js-manage-classroom-courses hidden" title="จัดการวิชาติดดาว" aria-label="จัดการวิชาติดดาว">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
               </button>
               <button type="button" class="btn-reset-inline js-open-reset-modal" title="ล้างข้อมูลการบ้านทั้งหมด">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
@@ -394,13 +416,14 @@
             <!-- Dynamic Task Cards Rendered by JS -->
           </div>
 
-          <!-- Empty State -->
+          <!-- Empty State (Context-Aware) -->
           <div id="emptyState" class="empty-state hidden">
-            <div class="empty-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <div class="empty-icon" id="emptyStateIcon">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
-            <h3>ไม่มีงานการบ้านค้างอยู่!</h3>
-            <p>คุณเก่งมาก ทำงานเสร็จหมดแล้ว หรือกดปุ่ม <strong>+</strong> เพื่อเพิ่มการบ้านใหม่</p>
+            <h3 id="emptyStateTitle">ไม่มีงานการบ้านค้างอยู่!</h3>
+            <p id="emptyStateDesc">คุณเก่งมาก ทำงานเสร็จหมดแล้ว หรือกดปุ่ม <strong>+</strong> เพื่อเพิ่มการบ้านใหม่</p>
+            <button type="button" class="btn btn-primary btn-sm empty-state-cta hidden" id="emptyStateActionBtn">เพิ่มงานใหม่</button>
           </div>
         </main>
       </div>
@@ -491,6 +514,14 @@
             <label for="taskDueTime">เวลาส่ง</label>
             <input type="time" id="taskDueTime" value="23:59">
           </div>
+        </div>
+
+        <div class="quick-date-row" id="quickDateRow" aria-label="เลือกวันกำหนดส่งด่วน">
+          <button type="button" class="quick-date-chip" data-date-offset="0">วันนี้</button>
+          <button type="button" class="quick-date-chip" data-date-offset="1">พรุ่งนี้</button>
+          <button type="button" class="quick-date-chip" data-date-offset="3">+3 วัน</button>
+          <button type="button" class="quick-date-chip" data-date-offset="7">สัปดาห์หน้า</button>
+          <button type="button" class="quick-date-chip" data-date-offset="none">ไม่กำหนด</button>
         </div>
 
         <div class="form-group">
@@ -967,10 +998,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261226_perf"></script>
-  <script src="js/auth.js?v=20261226_perf"></script>
-  <script src="js/sound.js?v=20261226_perf"></script>
-  <script src="js/confetti.js?v=20261226_perf"></script>
-  <script src="js/app.js?v=20261226_perf"></script>
+  <script src="js/api.js?v=20261226_ux3"></script>
+  <script src="js/auth.js?v=20261226_ux3"></script>
+  <script src="js/sound.js?v=20261226_ux3"></script>
+  <script src="js/confetti.js?v=20261226_ux3"></script>
+  <script src="js/app.js?v=20261226_ux3"></script>
 </body>
 </html>

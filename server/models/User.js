@@ -31,6 +31,26 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: 'icons/clean_avatar_boy.png?v=6'
   },
+  classroomRefreshToken: {
+    type: String,
+    default: null,
+    select: false
+  },
+  classroomAutoSync: {
+    type: Boolean,
+    default: false
+  },
+  classroomStarredCourses: [
+    {
+      id: { type: String, required: true },
+      name: { type: String, required: true },
+      section: { type: String, default: '' }
+    }
+  ],
+  classroomLastSyncedAt: {
+    type: Date,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now

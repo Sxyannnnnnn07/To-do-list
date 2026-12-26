@@ -6,7 +6,7 @@
 
 class SoundEngine {
   constructor() {
-    this.enabled = true;
+    this.enabled = localStorage.getItem('todo_sound') !== 'off';
     this.audioCtx = null;
   }
 
@@ -25,6 +25,7 @@ class SoundEngine {
 
   toggleSound() {
     this.enabled = !this.enabled;
+    localStorage.setItem('todo_sound', this.enabled ? 'on' : 'off');
     return this.enabled;
   }
 
