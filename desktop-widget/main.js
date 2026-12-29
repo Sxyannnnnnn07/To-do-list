@@ -126,7 +126,9 @@ function createWindow() {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
-    resizable: true,
+    roundedCorners: false,
+    autoHideMenuBar: true,
+    resizable: false,
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
@@ -141,6 +143,8 @@ function createWindow() {
       sandbox: false
     }
   });
+
+  mainWindow.setMenu(null);
 
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
