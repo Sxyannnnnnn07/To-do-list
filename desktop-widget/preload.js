@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('widgetAPI', {
   startBrowserAuth: () => ipcRenderer.invoke('widget:start-browser-auth'),
   getMediaState: () => ipcRenderer.invoke('media:get-state'),
   mediaCommand: (cmd) => ipcRenderer.invoke('media:command', cmd),
+  seekMedia: (seconds) => ipcRenderer.invoke('media:seek', seconds),
+  openSpotify: () => ipcRenderer.invoke('media:open-spotify'),
   onTriggerSync: (cb) => ipcRenderer.on('widget:trigger-sync', () => cb()),
   onStateUpdated: (cb) => ipcRenderer.on('widget:state-updated', (_e, state) => cb(state)),
   onAuthReceived: (cb) => ipcRenderer.on('widget:auth-received', (_e, data) => cb(data)),

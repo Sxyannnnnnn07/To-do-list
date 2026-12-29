@@ -1,23 +1,21 @@
 :root {
-  --bg: #F8F8F6;
   --text: #14161B;
-  --text-sub: #525866;
-  --text-muted: #8B919E;
+  --text-sub: #334155;
+  --text-muted: #64748B;
   --accent: #4F46E5;
-  --accent-soft: rgba(79, 70, 229, 0.1);
-  --surface: rgba(15, 23, 42, 0.05);
-  --glow: radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.09), transparent 58%);
+  --pill-bg: rgba(255, 255, 255, 0.78);
+  --pill-border: rgba(15, 23, 42, 0.12);
+  --text-shadow: 0 2px 14px rgba(255, 255, 255, 0.65);
 }
 
 [data-theme="dark"] {
-  --bg: #13161E;
-  --text: #F8FAFC;
-  --text-sub: #9CA3AF;
-  --text-muted: #6B7280;
+  --text: #FFFFFF;
+  --text-sub: rgba(248, 250, 252, 0.82);
+  --text-muted: rgba(248, 250, 252, 0.55);
   --accent: #818CF8;
-  --accent-soft: rgba(99, 102, 241, 0.18);
-  --surface: rgba(255, 255, 255, 0.07);
-  --glow: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.16), transparent 60%);
+  --pill-bg: rgba(19, 22, 30, 0.72);
+  --pill-border: rgba(255, 255, 255, 0.12);
+  --text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
 }
 
 *, *::before, *::after {
@@ -30,7 +28,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent !important;
   color: var(--text);
   font-family: 'Prompt', 'Outfit', -apple-system, sans-serif;
   user-select: none;
@@ -40,37 +38,48 @@ html, body {
 .clock-shell {
   width: 100%;
   height: 100%;
-  background: var(--glow), var(--bg);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 22px;
+  padding: 12px 16px;
   position: relative;
-  -webkit-app-region: drag;
+  cursor: grab;
+  border-radius: 16px;
+  transition: background-color 0.2s ease;
+}
+
+.clock-shell:active {
+  cursor: grabbing;
 }
 
 .clock-hover-actions {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   display: flex;
   gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
   opacity: 0;
-  transition: opacity 0.16s ease;
-  -webkit-app-region: no-drag;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
 }
 
 .clock-shell:hover .clock-hover-actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .mini-ctrl {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-sub);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,12 +88,12 @@ html, body {
 }
 
 .mini-ctrl:hover {
-  background: var(--surface);
+  background: rgba(129, 140, 248, 0.2);
   color: var(--text);
 }
 
 .mini-ctrl.active {
-  background: var(--accent-soft);
+  background: rgba(99, 102, 241, 0.28);
   color: var(--accent);
 }
 
@@ -95,10 +104,12 @@ html, body {
   justify-content: center;
   width: 100%;
   gap: 2px;
+  text-shadow: var(--text-shadow);
+  pointer-events: none;
 }
 
 .clock-greeting {
-  font-size: clamp(0.68rem, 2.5vw, 0.78rem);
+  font-size: clamp(0.7rem, 3.2vw, 0.92rem);
   font-weight: 600;
   color: var(--accent);
   letter-spacing: 0.02em;
@@ -109,18 +120,18 @@ html, body {
   align-items: baseline;
   font-family: 'Outfit', sans-serif;
   font-variant-numeric: tabular-nums;
-  line-height: 1.02;
+  line-height: 0.98;
 }
 
 .clock-hm {
-  font-size: clamp(2.4rem, 15vw, 3.6rem);
+  font-size: clamp(2.8rem, 20vw, 5.2rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--text);
 }
 
 .clock-colon {
-  font-size: clamp(2.1rem, 13vw, 3.2rem);
+  font-size: clamp(2.4rem, 17vw, 4.4rem);
   font-weight: 700;
   color: var(--accent);
   margin: 0 2px;
@@ -133,19 +144,43 @@ html, body {
 }
 
 .clock-sec {
-  font-size: clamp(0.92rem, 4.2vw, 1.25rem);
+  font-size: clamp(0.95rem, 5vw, 1.5rem);
   font-weight: 600;
   color: var(--text-muted);
-  margin-left: 6px;
+  margin-left: 7px;
 }
 
 .clock-date {
-  font-size: clamp(0.74rem, 3.1vw, 0.88rem);
+  font-size: clamp(0.76rem, 3.6vw, 1.02rem);
   font-weight: 500;
   color: var(--text-sub);
-  margin-top: 4px;
+  margin-top: 5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+
+.clock-resize-grip {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 3px;
+  color: var(--text-muted);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.18s ease, color 0.15s ease;
+}
+
+.clock-shell:hover .clock-resize-grip {
+  opacity: 0.85;
+}
+
+.clock-resize-grip:hover {
+  color: var(--accent);
 }

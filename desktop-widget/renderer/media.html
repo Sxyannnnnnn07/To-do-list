@@ -25,11 +25,14 @@
     </div>
 
     <div class="media-main">
-      <!-- Album Art -->
-      <div class="album-wrap" id="albumWrap">
+      <!-- Album Art (Click to open Spotify app) -->
+      <div class="album-wrap" id="albumWrap" role="button" tabindex="0" title="คลิกเพื่อเปิดแอป Spotify">
         <img id="albumImg" class="album-img hidden" alt="Album Cover">
         <div class="album-placeholder" id="albumPlaceholder">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="album-open-overlay" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </div>
         <span class="source-dot" id="sourceDot" title="Spotify"></span>
       </div>
@@ -60,9 +63,13 @@
       </div>
     </div>
 
-    <!-- Sleek Bottom Progress Bar -->
-    <div class="media-progress-track">
-      <div class="media-progress-fill" id="mediaProgressFill" style="width: 0%;"></div>
+    <!-- Interactive Green Seek / Scrub Progress Bar -->
+    <div class="media-seek-wrap" id="mediaSeekWrap" title="คลิกหรือลากเพื่อกรอเวลาเพลง">
+      <div class="media-progress-track" id="mediaProgressTrack">
+        <div class="media-progress-fill" id="mediaProgressFill" style="width: 0%;">
+          <span class="media-seek-thumb" id="mediaSeekThumb"></span>
+        </div>
+      </div>
     </div>
   </div>
   <script src="media.js"></script>

@@ -189,6 +189,7 @@ function createWidgetWindow(id) {
   const theme = state.theme === 'dark' ? 'dark' : 'light';
   const bounds = getSafeBounds(id, state, spec);
 
+  const isTransparentClock = id === 'clock';
   const win = new BrowserWindow({
     x: bounds.x,
     y: bounds.y,
@@ -198,14 +199,16 @@ function createWidgetWindow(id) {
     minHeight: spec.minH,
     maxWidth: spec.maxW,
     maxHeight: spec.maxH,
-    title: spec.title,
+    title: isTransparentClock ? '' : spec.title,
     frame: false,
-    transparent: false,
-    backgroundColor: getThemeBgColor(theme),
-    hasShadow: true,
-    roundedCorners: true,
+    thickFrame: !isTransparentClock,
+    transparent: isTransparentClock,
+    backgroundColor: isTransparentClock ? '#00000000' : getThemeBgColor(theme),
+    hasShadow: !isTransparentClock,
+    roundedCorners: !isTransparentClock,
     autoHideMenuBar: true,
-    resizable: true,
+    resizable: !isTransparentClock,
+    focusable: !isTransparentClock,
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
@@ -289,10 +292,12 @@ function setWidgetVisibility(id, visible) {
 }
 
 function broadcastState(state) {
-  Object.values(windows).forEach((win) => {
+  Object.entries(windows).forEach(([id, win]) => {
     if (win && !win.isDestroyed()) {
       win.setAlwaysOnTop(Boolean(state.alwaysOnTop));
-      win.setBackgroundColor(getThemeBgColor(state.theme));
+      if (id !== 'clock') {
+        win.setBackgroundColor(getThemeBgColor(state.theme));
+      }
       win.webContents.send('widget:state-updated', state);
     }
   });
@@ -656,6 +661,21 @@ ipcMain.handle('media:command', (_e, cmd) => {
   if (['playpause', 'next', 'prev', 'poll'].includes(cmd)) {
     sendMediaBridgeCommand(cmd);
   }
+  return { ok: true };
+});
+
+ipcMain.handle('media:seek', (_e, seconds) => {
+  const sec = Number(seconds);
+  if (Number.isFinite(sec) && sec >= 0) {
+    sendMediaBridgeCommand(`seek ${Math.round(sec)}`);
+  }
+  return { ok: true };
+});
+
+ipcMain.handle('media:open-spotify', () => {
+  shell.openExternal('spotify:').catch(() => {
+    shell.openExternal('https://open.spotify.com');
+  });
   return { ok: true };
 });
 

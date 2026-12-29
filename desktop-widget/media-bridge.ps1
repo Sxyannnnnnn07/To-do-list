@@ -129,7 +129,14 @@ function Emit-MediaState {
   if ($tl) {
     try {
       $durSec = [Math]::Max(0, [Math]::Floor($tl.EndTime.TotalSeconds))
-      $posSec = [Math]::Max(0, [Math]::Floor($tl.Position.TotalSeconds))
+      $basePos = $tl.Position.TotalSeconds
+      if ($statusCode -eq 4 -and $tl.LastUpdatedTime) {
+        $elapsed = ([DateTimeOffset]::UtcNow - $tl.LastUpdatedTime).TotalSeconds
+        if ($elapsed -gt 0 -and $elapsed -lt 3600) {
+          $basePos = $basePos + $elapsed
+        }
+      }
+      $posSec = [Math]::Max(0, [Math]::Min($durSec, [Math]::Floor($basePos)))
     } catch {}
   }
 
@@ -161,6 +168,15 @@ while ($true) {
       elseif ($cmd -eq "next") { $null = Await-WinRT ($s.TrySkipNextAsync()) ([bool]) }
       elseif ($cmd -eq "prev") { $null = Await-WinRT ($s.TrySkipPreviousAsync()) ([bool]) }
       Start-Sleep -Milliseconds 180
+    }
+    Emit-MediaState
+  } elseif ($cmd -match '^seek\s+(\d+(?:\.\d+)?)$') {
+    $targetSec = [double]$matches[1]
+    $s = Get-BestSession
+    if ($s) {
+      $ticks = [long][Math]::Round($targetSec * 10000000)
+      $null = Await-WinRT ($s.TryChangePlaybackPositionAsync($ticks)) ([bool])
+      Start-Sleep -Milliseconds 120
     }
     Emit-MediaState
   } elseif ($cmd -eq "poll") {
