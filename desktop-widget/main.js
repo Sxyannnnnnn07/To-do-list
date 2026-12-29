@@ -8,7 +8,6 @@ const { spawn, execFile } = require('child_process');
 const WEB_APP_URL = 'https://to-do-list-eta-rose.vercel.app';
 const ICON_PATH = path.join(__dirname, '..', 'public', 'icons', 'logo_sm.jpg');
 const MEDIA_BRIDGE_SCRIPT = path.join(__dirname, 'media-bridge.ps1');
-const CLOCK_WPF_SCRIPT = path.join(__dirname, 'clock-widget.ps1');
 const STATE_FILE = path.join(app.getPath('userData'), 'widget-state.json');
 
 const STARTUP_SHORTCUT_PATH = path.join(
@@ -23,11 +22,10 @@ const STARTUP_SHORTCUT_PATH = path.join(
 
 const windows = {
   todo: null,
+  clock: null,
   media: null
 };
 
-let clockProc = null;
-let clockLineBuffer = '';
 let tray = null;
 let authServer = null;
 let authServerTimer = null;
@@ -177,93 +175,9 @@ function getSafeBounds(id, state, limits) {
 
 const WIDGET_SPECS = {
   todo: { file: 'index.html', title: 'To Do List', minW: 260, minH: 280, maxW: 1200, maxH: 1000 },
+  clock: { file: 'clock.html', title: 'Clock', minW: 210, minH: 98, maxW: 640, maxH: 320 },
   media: { file: 'media.html', title: 'Spotify', minW: 260, minH: 112, maxW: 640, maxH: 320 }
 };
-
-// --------------------------------------------------------------------------
-// Native Windows WPF Transparent Clock Process (100% True Transparency, Zero Titlebar Bug)
-// --------------------------------------------------------------------------
-function sendClockCommand(cmd) {
-  try {
-    if (clockProc && !clockProc.killed && clockProc.stdin && clockProc.stdin.writable) {
-      clockProc.stdin.write(`${cmd}\n`);
-    }
-  } catch {}
-}
-
-function startNativeClockWidget() {
-  if (clockProc && !clockProc.killed) {
-    sendClockCommand('show');
-    return;
-  }
-  if (!fs.existsSync(CLOCK_WPF_SCRIPT)) return;
-
-  const state = loadState();
-  const bounds = getSafeBounds('clock', state, { minW: 200, minH: 100, maxW: 640, maxH: 320 });
-  clockLineBuffer = '';
-
-  clockProc = spawn(
-    'powershell.exe',
-    [
-      '-NoProfile',
-      '-STA',
-      '-ExecutionPolicy', 'Bypass',
-      '-WindowStyle', 'Hidden',
-      '-File', CLOCK_WPF_SCRIPT,
-      '-Theme', state.theme === 'light' ? 'light' : 'dark',
-      '-Pinned', state.alwaysOnTop ? 'true' : 'false',
-      '-InitX', String(bounds.x),
-      '-InitY', String(bounds.y),
-      '-InitW', String(bounds.width),
-      '-InitH', String(bounds.height)
-    ],
-    { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }
-  );
-
-  clockProc.stdout.on('data', (chunk) => {
-    clockLineBuffer += chunk.toString('utf8');
-    const lines = clockLineBuffer.split(/\r?\n/);
-    clockLineBuffer = lines.pop() || '';
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{')) continue;
-      try {
-        const msg = JSON.parse(trimmed);
-        if (msg.type === 'bounds') {
-          saveState((curr) => ({
-            ...curr,
-            widgets: {
-              ...curr.widgets,
-              clock: { ...curr.widgets.clock, x: msg.x, y: msg.y, width: msg.width, height: msg.height }
-            }
-          }));
-        } else if (msg.type === 'hide') {
-          setWidgetVisibility('clock', false);
-        } else if (msg.type === 'pin') {
-          const next = saveState({ alwaysOnTop: Boolean(msg.value) });
-          broadcastState(next);
-          if (tray) tray.setContextMenu(buildTrayMenu());
-        }
-      } catch {}
-    }
-  });
-
-  clockProc.on('exit', () => {
-    clockProc = null;
-  });
-}
-
-function stopNativeClockWidget() {
-  if (clockProc && !clockProc.killed) {
-    sendClockCommand('quit');
-    setTimeout(() => {
-      if (clockProc && !clockProc.killed) {
-        try { clockProc.kill(); } catch {}
-      }
-    }, 500);
-  }
-  clockProc = null;
-}
 
 function createWidgetWindow(id) {
   if (windows[id] && !windows[id].isDestroyed()) {
@@ -358,16 +272,6 @@ function setWidgetVisibility(id, visible) {
     }
   }));
 
-  if (id === 'clock') {
-    if (visible) {
-      startNativeClockWidget();
-    } else {
-      sendClockCommand('hide');
-    }
-    if (tray) tray.setContextMenu(buildTrayMenu());
-    return;
-  }
-
   const win = windows[id] && !windows[id].isDestroyed() ? windows[id] : (visible ? createWidgetWindow(id) : null);
   if (win) {
     if (visible) {
@@ -392,8 +296,6 @@ function broadcastState(state) {
       win.webContents.send('widget:state-updated', state);
     }
   });
-  sendClockCommand(`theme:${state.theme === 'light' ? 'light' : 'dark'}`);
-  sendClockCommand(`pin:${state.alwaysOnTop ? 'true' : 'false'}`);
 }
 
 // --------------------------------------------------------------------------
@@ -569,15 +471,12 @@ function createTray() {
 
   tray.on('click', () => {
     const state = loadState();
-    ['todo', 'media'].forEach((id) => {
+    ['todo', 'clock', 'media'].forEach((id) => {
       if (state.widgets[id]?.visible && windows[id] && !windows[id].isDestroyed()) {
         windows[id].show();
         windows[id].focus();
       }
     });
-    if (state.widgets.clock?.visible) {
-      startNativeClockWidget();
-    }
   });
 }
 
@@ -777,15 +676,12 @@ ipcMain.handle('media:open-spotify', () => {
 
 app.on('second-instance', () => {
   const state = loadState();
-  ['todo', 'media'].forEach((id) => {
+  ['todo', 'clock', 'media'].forEach((id) => {
     if (state.widgets[id]?.visible && windows[id] && !windows[id].isDestroyed()) {
       windows[id].show();
       windows[id].focus();
     }
   });
-  if (state.widgets.clock?.visible) {
-    startNativeClockWidget();
-  }
 });
 
 app.whenReady().then(() => {
@@ -794,10 +690,8 @@ app.whenReady().then(() => {
   applyAutoStart(state.autoStart);
 
   createWidgetWindow('todo');
+  createWidgetWindow('clock');
   createWidgetWindow('media');
-  if (state.widgets.clock?.visible !== false) {
-    startNativeClockWidget();
-  }
 
   createTray();
   syncMediaBridgeLifecycle();
@@ -807,7 +701,6 @@ app.on('before-quit', () => {
   app.isQuitting = true;
   closeAuthServer();
   stopMediaBridge();
-  stopNativeClockWidget();
 });
 
 app.on('window-all-closed', () => {
