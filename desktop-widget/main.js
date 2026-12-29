@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -107,9 +107,15 @@ function getSafeInitialBounds(state) {
   return { x, y, width, height };
 }
 
+function getThemeBgColor(theme) {
+  return theme === 'dark' ? '#13161E' : '#F8F8F6';
+}
+
 function createWindow() {
   const state = loadState();
   const bounds = getSafeInitialBounds(state);
+  const theme = state.theme === 'dark' ? 'dark' : 'light';
+  nativeTheme.themeSource = theme;
 
   mainWindow = new BrowserWindow({
     x: bounds.x,
@@ -120,15 +126,14 @@ function createWindow() {
     minHeight: 280,
     maxWidth: 1200,
     maxHeight: 1000,
-    title: '',
+    title: 'To Do List',
     frame: false,
-    thickFrame: false,
-    transparent: true,
-    backgroundColor: '#00000000',
-    hasShadow: false,
-    roundedCorners: false,
+    transparent: false,
+    backgroundColor: getThemeBgColor(theme),
+    hasShadow: true,
+    roundedCorners: true,
     autoHideMenuBar: true,
-    resizable: false,
+    resizable: true,
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
@@ -387,7 +392,12 @@ ipcMain.handle('widget:set-always-on-top', (_e, enabled) => {
 });
 
 ipcMain.handle('widget:set-theme', (_e, theme) => {
-  return saveState({ theme: theme === 'dark' ? 'dark' : 'light' });
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  nativeTheme.themeSource = normalized;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setBackgroundColor(getThemeBgColor(normalized));
+  }
+  return saveState({ theme: normalized });
 });
 
 ipcMain.handle('widget:set-auto-start', (_e, enabled) => {
