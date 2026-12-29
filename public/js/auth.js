@@ -222,10 +222,41 @@ class AuthManager {
       if (this.authLandingScreen) this.authLandingScreen.classList.add('hidden');
       if (this.appContainer) this.appContainer.classList.remove('hidden');
       this.updateUserUI(currentUser);
+      this.tryCompleteDesktopWidgetAuth(currentUser);
     } else {
       if (this.appContainer) this.appContainer.classList.add('hidden');
       if (this.authLandingScreen) this.authLandingScreen.classList.remove('hidden');
       await this.renderLandingUserCards();
+    }
+  }
+
+  async tryCompleteDesktopWidgetAuth(currentUser) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const callbackUrl = params.get('widget_callback');
+      const state = params.get('widget_state');
+      if (!callbackUrl || !state || !ApiClient.token) return;
+      if (!/^http:\/\/127\.0\.0\.1:\d{4,5}\/callback$/.test(callbackUrl)) return;
+
+      // Clean query params immediately so refresh doesn't resend
+      const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+      window.history.replaceState({}, document.title, cleanUrl);
+
+      const res = await fetch(callbackUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          state,
+          token: ApiClient.token,
+          user: currentUser
+        })
+      });
+
+      if (res.ok) {
+        this.notify('เชื่อมต่อ Desktop Widget สำเร็จ! สามารถปิดแท็บนี้ได้ทันที', 5000);
+      }
+    } catch (err) {
+      console.error('Desktop widget auth handoff failed:', err);
     }
   }
 
