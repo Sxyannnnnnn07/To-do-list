@@ -9,10 +9,14 @@ contextBridge.exposeInMainWorld('widgetAPI', {
   setTheme: (theme) => ipcRenderer.invoke('widget:set-theme', theme),
   setAutoStart: (enabled) => ipcRenderer.invoke('widget:set-auto-start', enabled),
   hide: () => ipcRenderer.invoke('widget:hide'),
+  hideWidget: (id) => ipcRenderer.invoke('widget:hide-widget', id),
   openWeb: () => ipcRenderer.invoke('widget:open-web'),
   openExternal: (url) => ipcRenderer.invoke('widget:open-external', url),
   startBrowserAuth: () => ipcRenderer.invoke('widget:start-browser-auth'),
+  getMediaState: () => ipcRenderer.invoke('media:get-state'),
+  mediaCommand: (cmd) => ipcRenderer.invoke('media:command', cmd),
   onTriggerSync: (cb) => ipcRenderer.on('widget:trigger-sync', () => cb()),
   onStateUpdated: (cb) => ipcRenderer.on('widget:state-updated', (_e, state) => cb(state)),
-  onAuthReceived: (cb) => ipcRenderer.on('widget:auth-received', (_e, data) => cb(data))
+  onAuthReceived: (cb) => ipcRenderer.on('widget:auth-received', (_e, data) => cb(data)),
+  onMediaUpdate: (cb) => ipcRenderer.on('media:update', (_e, data) => cb(data))
 });

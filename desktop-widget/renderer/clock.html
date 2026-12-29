@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="clock.css">
+</head>
+<body>
+  <div class="clock-shell">
+    <div class="clock-hover-actions">
+      <button type="button" class="mini-ctrl" id="clockPinBtn" title="ปักหมุดลอยบนสุด">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+      </button>
+      <button type="button" class="mini-ctrl" id="clockThemeBtn" title="สลับโหมดมืด / สว่าง">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button type="button" class="mini-ctrl" id="clockHideBtn" title="ซ่อนวิดเจ็ตนาฬิกา">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+    <div class="clock-content">
+      <div class="clock-greeting" id="clockGreeting">สวัสดีตอนค่ำ</div>
+      <div class="clock-time-row">
+        <span class="clock-hm" id="clockHours">00</span>
+        <span class="clock-colon">:</span>
+        <span class="clock-hm" id="clockMinutes">00</span>
+        <span class="clock-sec" id="clockSeconds">00</span>
+      </div>
+      <div class="clock-date" id="clockDate">วันอังคารที่ 29 ธันวาคม 2569</div>
+    </div>
+  </div>
+  <script src="clock.js"></script>
+</body>
+</html>

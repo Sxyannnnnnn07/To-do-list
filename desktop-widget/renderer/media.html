@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spotify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="media.css">
+</head>
+<body>
+  <div class="media-shell" id="mediaShell">
+    <!-- Ambient Blurred Album Art Glow -->
+    <div class="album-ambient" id="albumAmbient"></div>
+
+    <!-- Hover-only Mini Controls -->
+    <div class="media-hover-actions">
+      <button type="button" class="mini-ctrl" id="mediaPinBtn" title="ปักหมุดลอยบนสุด">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>
+      </button>
+      <button type="button" class="mini-ctrl" id="mediaHideBtn" title="ซ่อนวิดเจ็ตเพลง">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+    <div class="media-main">
+      <!-- Album Art -->
+      <div class="album-wrap" id="albumWrap">
+        <img id="albumImg" class="album-img hidden" alt="Album Cover">
+        <div class="album-placeholder" id="albumPlaceholder">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <span class="source-dot" id="sourceDot" title="Spotify"></span>
+      </div>
+
+      <!-- Track Meta & Controls -->
+      <div class="media-info">
+        <div class="media-source-row">
+          <span class="media-source-label" id="mediaSourceLabel">Spotify</span>
+          <div class="eq-bars hidden" id="eqBars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="media-title" id="mediaTitle">ยังไม่มีเพลงกำลังเล่น</div>
+        <div class="media-artist" id="mediaArtist">เปิด Spotify เพื่อควบคุมจากเดสก์ท็อป</div>
+
+        <div class="media-controls-row">
+          <button type="button" class="m-btn" id="prevBtn" title="เพลงก่อนหน้า">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button type="button" class="m-btn m-btn-play" id="playPauseBtn" title="เล่น / หยุด">
+            <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button type="button" class="m-btn" id="nextBtn" title="เพลงถัดไป">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <span class="media-time" id="mediaTime"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sleek Bottom Progress Bar -->
+    <div class="media-progress-track">
+      <div class="media-progress-fill" id="mediaProgressFill" style="width: 0%;"></div>
+    </div>
+  </div>
+  <script src="media.js"></script>
+</body>
+</html>

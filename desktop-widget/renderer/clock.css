@@ -1,0 +1,151 @@
+:root {
+  --bg: #F8F8F6;
+  --text: #14161B;
+  --text-sub: #525866;
+  --text-muted: #8B919E;
+  --accent: #4F46E5;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --surface: rgba(15, 23, 42, 0.05);
+  --glow: radial-gradient(circle at 15% 15%, rgba(79, 70, 229, 0.09), transparent 58%);
+}
+
+[data-theme="dark"] {
+  --bg: #13161E;
+  --text: #F8FAFC;
+  --text-sub: #9CA3AF;
+  --text-muted: #6B7280;
+  --accent: #818CF8;
+  --accent-soft: rgba(99, 102, 241, 0.18);
+  --surface: rgba(255, 255, 255, 0.07);
+  --glow: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.16), transparent 60%);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Prompt', 'Outfit', -apple-system, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.clock-shell {
+  width: 100%;
+  height: 100%;
+  background: var(--glow), var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 22px;
+  position: relative;
+  -webkit-app-region: drag;
+}
+
+.clock-hover-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  -webkit-app-region: no-drag;
+}
+
+.clock-shell:hover .clock-hover-actions {
+  opacity: 1;
+}
+
+.mini-ctrl {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mini-ctrl:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.mini-ctrl.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.clock-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  gap: 2px;
+}
+
+.clock-greeting {
+  font-size: clamp(0.68rem, 2.5vw, 0.78rem);
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.clock-time-row {
+  display: flex;
+  align-items: baseline;
+  font-family: 'Outfit', sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.02;
+}
+
+.clock-hm {
+  font-size: clamp(2.4rem, 15vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.clock-colon {
+  font-size: clamp(2.1rem, 13vw, 3.2rem);
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 2px;
+  animation: pulseColon 2s ease-in-out infinite;
+}
+
+@keyframes pulseColon {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.clock-sec {
+  font-size: clamp(0.92rem, 4.2vw, 1.25rem);
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.clock-date {
+  font-size: clamp(0.74rem, 3.1vw, 0.88rem);
+  font-weight: 500;
+  color: var(--text-sub);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}

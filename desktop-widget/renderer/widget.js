@@ -509,7 +509,9 @@ quickAddForm.addEventListener('submit', async (e) => {
 // IPC Listeners from Electron Main Process
 window.widgetAPI.onTriggerSync(() => syncFromServer({ triggerClassroom: true, manual: true }));
 window.widgetAPI.onStateUpdated((nextState) => {
-  if (nextState) applyPinState(nextState.alwaysOnTop);
+  if (!nextState) return;
+  applyPinState(nextState.alwaysOnTop);
+  if (nextState.theme) applyTheme(nextState.theme);
 });
 window.widgetAPI.onAuthReceived(({ token, user }) => {
   setSession(token, user);
