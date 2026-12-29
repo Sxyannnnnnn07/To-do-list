@@ -188,13 +188,28 @@ function sortTasksSmart(list) {
   });
 }
 
+function buildClassroomLink(rawUrl) {
+  if (!rawUrl || !/^https:\/\/classroom\.google\.com\//i.test(rawUrl)) return null;
+  const email = currentUser && currentUser.email ? currentUser.email.trim() : '';
+  if (!email) return rawUrl;
+  try {
+    const u = new URL(rawUrl);
+    if (!u.searchParams.has('authuser')) {
+      u.searchParams.set('authuser', email);
+    }
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 function renderTaskCard(task) {
   const id = task._id || task.id;
   const isDone = task.status === 'completed';
   const due = getDueBadge(task);
   const isOverdue = !isDone && due.cls === 'overdue';
   const isExpanded = expandedTaskId === id;
-  const safeUrl = task.classroomUrl && /^https:\/\/classroom\.google\.com\//i.test(task.classroomUrl) ? task.classroomUrl : null;
+  const safeUrl = buildClassroomLink(task.classroomUrl);
 
   return `
     <div class="w-task-card priority-${task.priority} ${isDone ? 'completed' : ''} ${isOverdue ? 'is-overdue' : ''}" data-id="${escapeHtml(id)}">

@@ -1889,6 +1889,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  function buildClassroomLink(rawUrl) {
+    if (!rawUrl || !/^https:\/\/classroom\.google\.com\//i.test(rawUrl)) return null;
+    const email = currentUser && currentUser.email ? currentUser.email.trim() : '';
+    if (!email) return rawUrl;
+    try {
+      const u = new URL(rawUrl);
+      if (!u.searchParams.has('authuser')) {
+        u.searchParams.set('authuser', email);
+      }
+      return u.toString();
+    } catch {
+      return rawUrl;
+    }
+  }
+
   function openTaskDetailModal(task) {
     if (!task || !taskDetailModalEl) return;
     activeDetailTaskId = task._id || task.id;
@@ -1933,10 +1948,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    const safeClassroomUrl =
-      task.classroomUrl && /^https:\/\/classroom\.google\.com\//i.test(task.classroomUrl)
-        ? task.classroomUrl
-        : null;
+    const safeClassroomUrl = buildClassroomLink(task.classroomUrl);
 
     if (detailClassroomLinkEl) {
       if (safeClassroomUrl) {
@@ -2536,10 +2548,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       footerStatusHTML = `<span class="due-badge ${dueInfo.className}">${dueInfo.text} • ${dateLabel}</span>`;
     }
 
-    const safeClassroomUrl =
-      task.classroomUrl && /^https:\/\/classroom\.google\.com\//i.test(task.classroomUrl)
-        ? task.classroomUrl
-        : null;
+    const safeClassroomUrl = buildClassroomLink(task.classroomUrl);
 
     const classroomLinkHTML = safeClassroomUrl
       ? `<a class="action-btn classroom-link-btn" href="${escapeHtml(safeClassroomUrl)}" target="_blank" rel="noopener noreferrer" title="เปิดไปส่งงานใน Google Classroom">
