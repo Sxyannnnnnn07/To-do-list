@@ -52,23 +52,42 @@ function saveState(partial) {
   }
 }
 
+const STARTUP_SHORTCUT_PATH = path.join(
+  app.getPath('appData'),
+  'Microsoft',
+  'Windows',
+  'Start Menu',
+  'Programs',
+  'Startup',
+  'To Do List Widget.lnk'
+);
+
 function applyAutoStart(enabled) {
   try {
-    app.setLoginItemSettings({
-      openAtLogin: Boolean(enabled),
-      path: process.execPath,
-      args: [path.resolve(__dirname)]
-    });
+    // Clear Electron's default unquoted Run registry entry so Windows never fails on paths with spaces
+    app.setLoginItemSettings({ openAtLogin: false });
+
+    const { execFile } = require('child_process');
+    if (enabled) {
+      const vbsPath = path.resolve(__dirname, 'start-widget.vbs').replace(/'/g, "''");
+      const icoPath = path.resolve(__dirname, 'widget.ico').replace(/'/g, "''");
+      const lnkPath = STARTUP_SHORTCUT_PATH.replace(/'/g, "''");
+      const workDir = path.resolve(__dirname).replace(/'/g, "''");
+      const psScript = `$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('${lnkPath}'); $s.TargetPath='wscript.exe'; $s.Arguments='"${vbsPath}"'; $s.WorkingDirectory='${workDir}'; if (Test-Path '${icoPath}') { $s.IconLocation='${icoPath},0' }; $s.Save()`;
+      execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', psScript], () => {});
+    } else if (fs.existsSync(STARTUP_SHORTCUT_PATH)) {
+      fs.unlinkSync(STARTUP_SHORTCUT_PATH);
+    }
   } catch (err) {
-    console.error('Failed to update login item settings:', err.message);
+    console.error('Failed to update startup shortcut:', err.message);
   }
 }
 
 function getSafeInitialBounds(state) {
   const display = screen.getPrimaryDisplay();
   const workArea = display.workArea;
-  const width = Math.max(310, Math.min(state.width || 356, workArea.width - 40));
-  const height = Math.max(380, Math.min(state.height || 540, workArea.height - 40));
+  const width = Math.max(260, Math.min(state.width || 356, workArea.width - 24));
+  const height = Math.max(280, Math.min(state.height || 540, workArea.height - 24));
 
   let x = typeof state.x === 'number' ? state.x : workArea.x + workArea.width - width - 22;
   let y = typeof state.y === 'number' ? state.y : workArea.y + 22;
@@ -97,15 +116,20 @@ function createWindow() {
     y: bounds.y,
     width: bounds.width,
     height: bounds.height,
-    minWidth: 310,
-    minHeight: 380,
-    maxWidth: 520,
-    maxHeight: 900,
+    minWidth: 260,
+    minHeight: 280,
+    maxWidth: 1200,
+    maxHeight: 1000,
+    title: '',
     frame: false,
+    thickFrame: false,
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
     resizable: true,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: Boolean(state.alwaysOnTop),
     show: false,
@@ -122,6 +146,7 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+    mainWindow.focus();
   });
 
   let saveBoundsTimer = null;
@@ -327,6 +352,26 @@ function startBrowserAuthHandoff() {
 
 // IPC Handlers
 ipcMain.handle('widget:get-state', () => loadState());
+
+ipcMain.handle('widget:get-bounds', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  return mainWindow.getBounds();
+});
+
+ipcMain.on('widget:set-bounds', (_e, nextBounds) => {
+  if (!mainWindow || mainWindow.isDestroyed() || !nextBounds) return;
+  const width = Math.max(260, Math.min(1200, Math.round(nextBounds.width)));
+  const height = Math.max(280, Math.min(1000, Math.round(nextBounds.height)));
+  const x = Math.round(nextBounds.x);
+  const y = Math.round(nextBounds.y);
+  mainWindow.setBounds({ x, y, width, height });
+});
+
+ipcMain.handle('widget:save-bounds', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  const b = mainWindow.getBounds();
+  return saveState({ x: b.x, y: b.y, width: b.width, height: b.height });
+});
 
 ipcMain.handle('widget:set-always-on-top', (_e, enabled) => {
   const next = saveState({ alwaysOnTop: Boolean(enabled) });

@@ -65,7 +65,7 @@ html, body {
 }
 
 body {
-  padding: 8px;
+  padding: 6px;
 }
 
 .hidden {
@@ -83,6 +83,41 @@ body {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+}
+
+/* Custom Edge & Corner Resize Handles (Smooth 8-Way Free Resizing) */
+.resize-handle {
+  position: absolute;
+  z-index: 50;
+  -webkit-app-region: no-drag;
+}
+
+.resize-n { top: 0; left: 12px; right: 12px; height: 6px; cursor: ns-resize; }
+.resize-s { bottom: 0; left: 12px; right: 12px; height: 6px; cursor: ns-resize; }
+.resize-e { top: 12px; right: 0; bottom: 12px; width: 6px; cursor: ew-resize; }
+.resize-w { top: 12px; left: 0; bottom: 12px; width: 6px; cursor: ew-resize; }
+.resize-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.resize-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.resize-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+
+.resize-se {
+  bottom: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 3px;
+  color: var(--text-muted);
+  opacity: 0.45;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.resize-se:hover {
+  opacity: 1;
+  color: var(--brand);
 }
 
 /* Draggable Header */
@@ -454,32 +489,66 @@ body {
   flex-shrink: 0;
 }
 
-/* Scrollable Task List */
+/* Scrollable Task List (Ultra-clean macOS/Things 3 Scrollbar — Zero Windows Arrows) */
 .widget-task-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 11px;
+  overflow-x: hidden;
+  padding: 10px 10px 12px 11px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .widget-task-list::-webkit-scrollbar {
   width: 5px;
 }
 
+.widget-task-list::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.widget-task-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .widget-task-list::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.widget-task-list:hover::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 99px;
 }
 
 .w-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.w-group-items {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+/* Auto-adapt to 2-column grid when user resizes widget wide! */
+@media (min-width: 560px) {
+  .w-group-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (min-width: 860px) {
+  .w-group-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
 }
 
 .w-group-label {
@@ -699,20 +768,26 @@ body {
 /* Floating Mini Undo Toast */
 .widget-toast {
   position: absolute;
-  bottom: 46px;
-  left: 12px;
-  right: 12px;
-  background: #14161B;
+  bottom: 48px;
+  left: 14px;
+  right: 14px;
+  background: rgba(20, 22, 27, 0.94);
   color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 0.75rem;
+  padding: 7px 11px;
+  font-size: 0.74rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   z-index: 30;
+}
+
+[data-theme="dark"] .widget-toast {
+  background: rgba(32, 37, 52, 0.96);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .widget-toast-undo {

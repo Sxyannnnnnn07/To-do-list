@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('widgetAPI', {
   getState: () => ipcRenderer.invoke('widget:get-state'),
+  getBounds: () => ipcRenderer.invoke('widget:get-bounds'),
+  setBounds: (bounds) => ipcRenderer.send('widget:set-bounds', bounds),
+  saveBounds: () => ipcRenderer.invoke('widget:save-bounds'),
   setAlwaysOnTop: (enabled) => ipcRenderer.invoke('widget:set-always-on-top', enabled),
   setTheme: (theme) => ipcRenderer.invoke('widget:set-theme', theme),
   setAutoStart: (enabled) => ipcRenderer.invoke('widget:set-auto-start', enabled),

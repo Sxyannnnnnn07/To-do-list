@@ -255,7 +255,7 @@ function renderTasks() {
     widgetTaskList.innerHTML = `
       <div class="w-group">
         <div class="w-group-label"><span>ทำเสร็จแล้ว</span><span>${visible.length}</span></div>
-        ${visible.map(renderTaskCard).join('')}
+        <div class="w-group-items">${visible.map(renderTaskCard).join('')}</div>
       </div>
     `;
     return;
@@ -276,7 +276,7 @@ function renderTasks() {
     return `
       <div class="w-group">
         <div class="w-group-label"><span>${label}</span><span>${items.length}</span></div>
-        ${items.map(renderTaskCard).join('')}
+        <div class="w-group-items">${items.map(renderTaskCard).join('')}</div>
       </div>
     `;
   };
@@ -505,6 +505,77 @@ window.widgetAPI.onAuthReceived(({ token, user }) => {
 setInterval(() => {
   if (authToken) syncFromServer({ triggerClassroom: true, manual: false });
 }, AUTO_REFRESH_MS);
+
+// Custom 8-Way Smooth Resize Controller (Zero Windows Caption Bar Artifacts)
+(function initCustomResize() {
+  const MIN_W = 260;
+  const MIN_H = 280;
+  const MAX_W = 1200;
+  const MAX_H = 1000;
+
+  let activeDir = null;
+  let startScreenX = 0;
+  let startScreenY = 0;
+  let startBounds = null;
+  let rafPending = false;
+  let latestBounds = null;
+
+  document.querySelectorAll('.resize-handle').forEach((handle) => {
+    handle.addEventListener('mousedown', async (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const b = await window.widgetAPI.getBounds();
+      if (!b) return;
+      activeDir = handle.dataset.dir;
+      startScreenX = e.screenX;
+      startScreenY = e.screenY;
+      startBounds = { ...b };
+    });
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!activeDir || !startBounds) return;
+    const dx = e.screenX - startScreenX;
+    const dy = e.screenY - startScreenY;
+
+    let { x, y, width, height } = startBounds;
+
+    if (activeDir.includes('e')) {
+      width = Math.max(MIN_W, Math.min(MAX_W, startBounds.width + dx));
+    }
+    if (activeDir.includes('s')) {
+      height = Math.max(MIN_H, Math.min(MAX_H, startBounds.height + dy));
+    }
+    if (activeDir.includes('w')) {
+      const nextW = Math.max(MIN_W, Math.min(MAX_W, startBounds.width - dx));
+      x = startBounds.x + (startBounds.width - nextW);
+      width = nextW;
+    }
+    if (activeDir.includes('n')) {
+      const nextH = Math.max(MIN_H, Math.min(MAX_H, startBounds.height - dy));
+      y = startBounds.y + (startBounds.height - nextH);
+      height = nextH;
+    }
+
+    latestBounds = { x, y, width, height };
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        if (latestBounds) window.widgetAPI.setBounds(latestBounds);
+      });
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!activeDir) return;
+    activeDir = null;
+    startBounds = null;
+    latestBounds = null;
+    window.widgetAPI.saveBounds();
+  });
+})();
 
 // Startup
 (async function init() {
