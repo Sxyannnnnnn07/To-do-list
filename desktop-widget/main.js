@@ -383,6 +383,28 @@ function syncMediaBridgeLifecycle() {
 // --------------------------------------------------------------------------
 // System Tray Menu
 // --------------------------------------------------------------------------
+function showAllOrVisibleWidgets() {
+  const state = loadState();
+  const ids = ['todo', 'clock', 'media'];
+  const anyVisible = ids.some((id) => state.widgets[id]?.visible);
+
+  if (!anyVisible) {
+    ids.forEach((id) => setWidgetVisibility(id, true));
+    return;
+  }
+
+  ids.forEach((id) => {
+    if (state.widgets[id]?.visible) {
+      const win = windows[id] && !windows[id].isDestroyed() ? windows[id] : createWidgetWindow(id);
+      if (win) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+      }
+    }
+  });
+}
+
 function buildTrayMenu() {
   const state = loadState();
   const todoVis = Boolean(state.widgets.todo?.visible);
@@ -390,6 +412,13 @@ function buildTrayMenu() {
   const mediaVis = Boolean(state.widgets.media?.visible);
 
   return Menu.buildFromTemplate([
+    {
+      label: 'แสดงวิดเจ็ตทั้งหมด (3 ชิ้น)',
+      click: () => {
+        ['todo', 'clock', 'media'].forEach((id) => setWidgetVisibility(id, true));
+      }
+    },
+    { type: 'separator' },
     {
       label: 'แสดง To Do List',
       type: 'checkbox',
@@ -470,13 +499,7 @@ function createTray() {
   tray.setContextMenu(buildTrayMenu());
 
   tray.on('click', () => {
-    const state = loadState();
-    ['todo', 'clock', 'media'].forEach((id) => {
-      if (state.widgets[id]?.visible && windows[id] && !windows[id].isDestroyed()) {
-        windows[id].show();
-        windows[id].focus();
-      }
-    });
+    showAllOrVisibleWidgets();
   });
 }
 
@@ -675,13 +698,7 @@ ipcMain.handle('media:open-spotify', () => {
 });
 
 app.on('second-instance', () => {
-  const state = loadState();
-  ['todo', 'clock', 'media'].forEach((id) => {
-    if (state.widgets[id]?.visible && windows[id] && !windows[id].isDestroyed()) {
-      windows[id].show();
-      windows[id].focus();
-    }
-  });
+  showAllOrVisibleWidgets();
 });
 
 app.whenReady().then(() => {
